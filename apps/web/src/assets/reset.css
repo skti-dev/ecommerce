@@ -1,0 +1,38 @@
+:root {
+  --primary-color: #18a058;
+  --primary-color-transparent: rgba(24, 160, 88, 0.1);
+  --vc-clr-primary: #18a058 !important;
+  --vc-nav-color-hover: #bbb !important;
+  --vc-pgn-background-color: #bbb !important;
+}
+
+p,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style-type: none;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+a:visited {
+  text-decoration: none;
+  color: inherit;
+}
+
+fieldset {
+  border: 1px solid #e0e0e0;
+  border-radius: 3px;
+}
+
+legend {
+  padding: 0 5px;
+}
