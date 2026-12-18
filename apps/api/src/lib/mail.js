@@ -20,14 +20,25 @@ const etherealAccount = async () => {
   return account;
 };
 
+// Resend pela API HTTP (porta 443): hospedagens como o plano grátis do Render
+// bloqueiam a saída nas portas de SMTP (25, 465 e 587).
+const sendWithResend = async (message) => {
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${config.mail.apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(message),
+    signal: AbortSignal.timeout(15_000),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok)
+    throw new Error(`Resend respondeu ${res.status}: ${body.message || body.name || 'sem detalhes'}`);
+  return body.id;
+};
+
 const createTransporter = async () => {
-  if (config.mail.provider === 'resend')
-    return nodemailer.createTransport({
-      host: 'smtp.resend.com',
-      port: 465,
-      secure: true,
-      auth: { user: 'resend', pass: config.mail.apiKey },
-    });
   const { user, pass, smtp } = await etherealAccount();
   return nodemailer.createTransport({ ...smtp, auth: { user, pass } });
 };
@@ -67,13 +78,14 @@ const send = async (to, subject, html) => {
     if (config.mail) console.log(`E-mail "${subject}" não enviado: ${reason}`);
     return;
   }
+  const message = { from: config.mail.from, to, subject, html };
   try {
-    const info = await (await getTransporter()).sendMail({
-      from: config.mail.from,
-      to,
-      subject,
-      html,
-    });
+    if (config.mail.provider === 'resend') {
+      const id = await sendWithResend(message);
+      console.log(`E-mail "${subject}" enviado pelo Resend (${id})`);
+      return;
+    }
+    const info = await (await getTransporter()).sendMail(message);
     const preview = nodemailer.getTestMessageUrl(info);
     if (preview) console.log(`E-mail "${subject}" para ${to}: ${preview}`);
   } catch (err) {

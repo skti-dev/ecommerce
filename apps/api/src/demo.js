@@ -114,5 +114,6 @@ export const demoInfo = () =>
         resetTime: config.demo.time,
         timeZone: config.demo.timeZone,
         nextResetAt: nextResetAt(),
+        emails: Boolean(config.mail),
       }
     : { enabled: false };

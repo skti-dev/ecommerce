@@ -15,6 +15,12 @@ if (config.demo) {
   );
 }
 
+console.log(
+  config.mail
+    ? `E-mails: ${config.mail.provider}, remetente ${config.mail.from}`
+    : 'E-mails: desligados (defina RESEND_API_KEY para enviar)'
+);
+
 const server = createApp().listen(config.port, () =>
   console.log(`API em http://localhost:${config.port}/api`)
 );

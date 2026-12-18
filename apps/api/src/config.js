@@ -57,13 +57,17 @@ const demo = () => {
 // E-mails de pedido: Resend com RESEND_API_KEY; sem ela, Ethereal (caixa de
 // teste falsa) fora de produção. Nos testes não há rede: nada é enviado.
 // Na demonstração os envios têm limite diário (veja lib/mail.js).
+// Painéis de hospedagem guardam as aspas coladas junto: "Loja <a@b.com>" vira inválido.
+const unquote = (value) => value?.trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+
 const mail = () => {
   if (env.NODE_ENV === 'test') return null;
-  const from = env.MAIL_FROM || 'Folha & Fio <onboarding@resend.dev>';
-  if (env.RESEND_API_KEY)
-    return { provider: 'resend', apiKey: env.RESEND_API_KEY, from };
+  const given = unquote(env.MAIL_FROM);
+  const apiKey = unquote(env.RESEND_API_KEY);
+  if (apiKey)
+    return { provider: 'resend', apiKey, from: given || 'Folha & Fio <onboarding@resend.dev>' };
   if (isProd) return null;
-  return { provider: 'ethereal', from: env.MAIL_FROM || 'Folha & Fio <loja@example.com>' };
+  return { provider: 'ethereal', from: given || 'Folha & Fio <loja@example.com>' };
 };
 
 export const config = {
