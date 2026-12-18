@@ -23,7 +23,9 @@ const { config } = await import('../src/config.js');
 const { connect, disconnect } = await import('../src/db.js');
 const { createApp } = await import('../src/app.js');
 const { seedIfEmpty } = await import('../src/seed-data.js');
-const { ensureDemoUser, nextResetAt, resetDemo } = await import('../src/demo.js');
+const { ensureDemoUser, nextResetAt, prepareDemo, resetDemo } = await import(
+  '../src/demo.js'
+);
 const { uploadsDir } = await import('../src/lib/storage.js');
 const models = await import('../src/models.js');
 const { Coupon, Image, Order, Product, User } = models;
@@ -157,6 +159,18 @@ test('reset apaga o que o visitante mudou e recria os dados originais', async ()
   const res = await fetch(`${base}/login/active-session`, { headers: { cookie } });
   assert.equal(res.status, 401);
   assert.ok(await visitor());
+  assert.ok(await login('admin@example.com', 'senha-de-teste'));
+});
+
+test('demo com usuários mas sem loja (seed que falhou) se recria na subida', async () => {
+  const { Information } = models;
+  await Information.deleteMany({});
+  await Product.deleteMany({});
+  assert.ok(await User.exists({}));
+  await prepareDemo();
+  assert.ok(await Information.exists({}));
+  assert.equal(await Product.countDocuments(), 8);
+  assert.ok(await login('visitante@example.com', 'senha-demo'));
   assert.ok(await login('admin@example.com', 'senha-de-teste'));
 });
 

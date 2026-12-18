@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { config } from './config.js';
 import { storage, uploadsDir } from './lib/storage.js';
-import { Image, User } from './models.js';
+import { Image, Information, User } from './models.js';
 import { seedIfEmpty } from './seed-data.js';
 
 // Partes de data e hora de um instante, no fuso pedido.
@@ -45,6 +45,15 @@ export const ensureDemoUser = async () => {
     { email, password: await bcrypt.hash(password, 10) },
     { upsert: true }
   );
+};
+
+// Na subida: a marca do seed é "existe usuário", e a conta de visitante sempre
+// existe. Sem a configuração da loja, a demo está vazia ou pela metade (um seed
+// que falhou, por exemplo): faz o mesmo reset da madrugada.
+export const prepareDemo = async () => {
+  if (await Information.exists({})) await seedIfEmpty();
+  else await resetDemo();
+  await ensureDemoUser();
 };
 
 let resetting = false;

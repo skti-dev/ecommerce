@@ -1,13 +1,13 @@
 import { createApp } from './app.js';
 import { config } from './config.js';
 import { connect, disconnect } from './db.js';
-import { ensureDemoUser, scheduleDemoReset } from './demo.js';
+import { prepareDemo, scheduleDemoReset } from './demo.js';
 import { seedIfEmpty } from './seed-data.js';
 
 await connect();
-if (!config.mongoUri || config.demo) await seedIfEmpty();
+if (config.demo) await prepareDemo();
+else if (!config.mongoUri) await seedIfEmpty();
 if (config.demo) {
-  await ensureDemoUser();
   scheduleDemoReset();
   console.log(
     `Modo demonstração: login ${config.demo.email}; ` +
