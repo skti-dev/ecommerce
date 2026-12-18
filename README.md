@@ -1,7 +1,8 @@
 # E-commerce
 
-Loja virtual completa em um monorepo: vitrine em Vue 3 com busca, categorias, carrinho, frete e cupom, checkout com Pix, e um painel administrativo para cuidar de produtos, pedidos e da aparência da loja. API em Node.js, Express e MongoDB.
+Loja virtual completa em um monorepo, com demonstração no ar: vitrine em Vue 3 com busca, categorias, carrinho, frete e cupom, checkout com Pix, e um painel administrativo para cuidar de produtos, pedidos e da aparência da loja. API em Node.js, Express e MongoDB.
 
+[![Demo](https://img.shields.io/badge/demo-no_ar-2ea44f)](https://ecommerce.skti.dev/#/)
 ![Vue 3](https://img.shields.io/badge/Vue-3.4-42b883?logo=vuedotjs&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white)
@@ -9,7 +10,9 @@ Loja virtual completa em um monorepo: vitrine em Vue 3 com busca, categorias, ca
 ![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose_9-47a248?logo=mongodb&logoColor=white)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
 
-[Ver a loja no ar](https://ecommerce.skti.dev) · [Ver outros projetos no hub](https://skti-dev.github.io/portfolio-vue-3/)
+![Página inicial da loja Folha & Fio, com banner, categorias e a faixa de vantagens](docs/images/loja.png)
+
+**[Abrir a loja](https://ecommerce.skti.dev/#/)** · [Abrir o painel](https://ecommerce.skti.dev/#/login) · [API](https://ecommerce-api.skti.dev/api/health) · [Ver outros projetos no hub](https://skti-dev.github.io/portfolio-vue-3/)
 
 ## Sobre
 
@@ -19,7 +22,7 @@ A versão no ar é uma **loja de demonstração**: nada é cobrado de verdade, o
 
 | Facilidade de uso | Status |
 |---|---|
-| Roda com `npm install` e `npm run dev` | Funcional |
+| Abre e usa (ou roda com `npm install` e `npm run dev`) | Funcional |
 
 ## Funcionalidades
 
@@ -49,7 +52,28 @@ A versão no ar é uma **loja de demonstração**: nada é cobrado de verdade, o
 - Imagens em disco ou no Cloudflare R2.
 - Modo demonstração: aviso na loja, login de visitante, limites diários de envio de imagens e de e-mails (os dados do botão "Gerar" usam `example.com` e nunca recebem e-mail) e reset diário do banco.
 
+## Imagens
+
+| | |
+|---|---|
+| ![Página do produto com foto, preço com desconto e botões de compra](docs/images/produto.png) | ![Carrinho lateral com o produto, quantidade e total](docs/images/carrinho.png) |
+| Página do produto | Carrinho |
+| ![Checkout em etapas, com o frete calculado pelo CEP](docs/images/checkout.png) | ![Pedido confirmado com QR code e código Pix copia e cola](docs/images/pix.png) |
+| Checkout: frete pelo CEP | Pagamento via Pix (simulado na demonstração) |
+| ![Painel admin com a lista de pedidos e o detalhe de um pedido aberto](docs/images/painel-pedido.png) | ![Painel admin com a tabela de produtos, estoque e ações](docs/images/painel-produtos.png) |
+| Painel: pedidos | Painel: produtos |
+| ![Vitrine de produtos no tema escuro](docs/images/tema-escuro.png) | <img src="docs/images/celular.png" alt="Página inicial da loja no celular" width="300"> |
+| Tema escuro | No celular |
+
 ## Como usar
+
+### Online
+
+- Loja: https://ecommerce.skti.dev/#/
+- Painel: https://ecommerce.skti.dev/#/login → **Entrar como visitante**
+- API: https://ecommerce-api.skti.dev (status em [`/api/health`](https://ecommerce-api.skti.dev/api/health))
+
+No checkout, os botões "Gerar" preenchem nome, e-mail e CPF de teste, o cupom `TESTE10` aparece para um clique e o Pix é aprovado pelo botão "Simular pagamento". Tudo volta ao original todo dia às 03:00 (horário de Brasília).
 
 ### Rodar localmente
 
