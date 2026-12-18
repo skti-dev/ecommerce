@@ -1283,13 +1283,6 @@ html {
   background-color: rgba(255, 255, 255, 0.1);
 }
 
-.light-loader {
-  background-color: #f1f1f1;
-}
-.dark-loader {
-  background-color: #111;
-}
-
 .ui-text-start {
   font-weight: bold;
   margin: 5px 0;
@@ -1670,31 +1663,6 @@ html .vue-form-wizard [role='button']:focus-visible .wizard-btn {
   }
 }
 
-.ui-loader {
-  animation: loader 2500ms linear infinite;
-  transform-origin: center;
-  transition: all 300ms ease-in-out;
-}
-
-@keyframes loader {
-  0%,
-  100% {
-    transform: rotate(0deg) scale(0.9);
-  }
-  12.5% {
-    transform: rotate(90deg) scale(1.3);
-  }
-  37.5% {
-    transform: rotate(180deg) scale(1.7);
-  }
-  62.5% {
-    transform: rotate(270deg) scale(1.3);
-  }
-  87.5% {
-    transform: rotate(360deg) scale(0.9);
-  }
-}
-
 /* Responsive */
 @media (max-width: 1005px) {
   .ui-cart {
@@ -1762,8 +1730,7 @@ html .vue-form-wizard [role='button']:focus-visible .wizard-btn {
   }
 
   .ui-cart-count,
-  .n-button.is-popping .xicon,
-  .ui-loader {
+  .n-button.is-popping .xicon {
     animation: none;
   }
 
