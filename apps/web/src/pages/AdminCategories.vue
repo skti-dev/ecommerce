@@ -113,7 +113,7 @@ export default defineComponent({
       showAddCategory.value = true;
     };
 
-    const fetchEvent = async (fc, params, isRemove) => {
+    const fetchEvent = async (fc, params, { isRemove, onRefused } = {}) => {
       const { message, status, stopped } = await fc(params);
       if (stopped) return;
 
@@ -131,14 +131,15 @@ export default defineComponent({
         return;
       }
 
+      if (onRefused?.(message)) return;
       toast.error(message, {
         closeOnClick: true,
       });
     };
 
-    const saveCategoryEvent = async (category) => {
+    const saveCategoryEvent = async (category, onRefused) => {
       const fc = !category.id ? addCategory : editCategory;
-      await fetchEvent(fc, category);
+      await fetchEvent(fc, category, { onRefused });
     };
 
     const editCategoriesEvent = (category) => {
@@ -157,7 +158,7 @@ export default defineComponent({
 
     const handleConfirmRemove = () => {
       if (!currentCategory.value.id) return;
-      fetchEvent(removeCategory, currentCategory.value, true);
+      fetchEvent(removeCategory, currentCategory.value, { isRemove: true });
     };
 
     return {

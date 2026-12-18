@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import { defineStore, storeToRefs } from 'pinia';
 import { API_URL } from '@/constants/variables';
+import { withApiMessage } from '@/constants/apiError';
 import {
   addIdOnProducts,
   formatNameToUrl,
@@ -236,7 +237,7 @@ export const useProductStore = defineStore('productState', () => {
       if (isRequestOngoing.value) return;
       isRequestOngoing.value = true;
 
-      const queryParams = `?search=${query}`;
+      const queryParams = `?search=${encodeURIComponent(query)}`;
 
       const url = `${API_URL}/products/query/search${queryParams}`;
       const response = await fetch(url);
@@ -307,7 +308,7 @@ export const useProductStore = defineStore('productState', () => {
       });
 
       if (!response.ok) {
-        throw new Error('Network response was not ok');
+        return await withApiMessage(response, error);
       }
 
       await response.json();
@@ -347,7 +348,7 @@ export const useProductStore = defineStore('productState', () => {
       });
 
       if (!response.ok) {
-        throw new Error('Network response was not ok');
+        return await withApiMessage(response, error);
       }
 
       await response.json();
@@ -387,7 +388,7 @@ export const useProductStore = defineStore('productState', () => {
       });
 
       if (!response.ok) {
-        throw new Error('Network response was not ok');
+        return await withApiMessage(response, error);
       }
 
       await response.json();

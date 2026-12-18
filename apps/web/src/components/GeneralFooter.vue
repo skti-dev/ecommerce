@@ -1,47 +1,40 @@
 <template>
   <n-layout-footer
     bordered
-    :style="`padding: 20px; margin-top: 20px;${fixed && fixedStyle}`"
+    class="ui-footer"
+    :class="{ 'ui-footer--admin': isAdmin, 'ui-footer--fixed': fixed }"
   >
-    <n-flex :justify="isAdmin ? 'end' : 'space-between'">
-      <GeneralSocialMediaIcons v-if="!isAdmin" />
+    <GeneralCategories v-if="!isAdmin && hasCategories" />
+    <address v-if="addressLines.length && !isAdmin">
+      <h2 v-text="dictionary.addressTitle"></h2>
+      <p v-for="line in addressLines" :key="line" v-text="line"></p>
+    </address>
+    <div class="ui-footer__end">
       <p>{{ `${information.brandName || ''} ${dictionary.footerTitle}` }}</p>
-    </n-flex>
-    <GeneralCategories
-      v-if="!isAdmin && hasCategories"
-      :contentStyle="'margin-top: 10px'"
-    />
-    <n-flex
-      style="margin-top: 10px"
-      justify="space-between"
-      align="center"
-      :wrap="true"
-      v-if="information.address && !isAdmin"
-    >
-      <n-flex vertical>
-        <n-h2 style="margin: 0"> {{ dictionary.addressTitle }} </n-h2>
-        <ul>
-          <li
-            v-text="
-              `${information.address.street} ${information.address.number}`
-            "
-          ></li>
-          <li v-text="information.address.neighborhood"></li>
-          <li v-text="`${information.address.complement}`"></li>
-          <li
-            v-text="`${information.address.city} ${information.address.state}`"
-          ></li>
-        </ul>
-      </n-flex>
-    </n-flex>
+      <GeneralSocialMediaIcons v-if="!isAdmin" />
+    </div>
+    <p class="ui-footer__credit">
+      {{ dictionary.creditText }}
+      <a
+        :href="dictionary.creditUrl"
+        target="_blank"
+        rel="noopener"
+        :aria-label="dictionary.creditLabel"
+      >
+        <strong>{{ dictionary.creditAuthor }}</strong>
+        <span class="ui-footer__credit-sep" aria-hidden="true">·</span>
+        {{ dictionary.creditLink }}
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+    </p>
   </n-layout-footer>
 </template>
 
 <script>
-import { defineComponent } from 'vue';
+import { computed, defineComponent } from 'vue';
 import { useInformationStore } from '@/stores/information';
 import { storeToRefs } from 'pinia';
-import { NLayoutFooter, NFlex, NH2 } from 'naive-ui';
+import { NLayoutFooter } from 'naive-ui';
 import GeneralSocialMediaIcons from './GeneralSocialMediaIcons.vue';
 import GeneralCategories from './GeneralCategories.vue';
 import { useDictionaryStore } from '@/stores/dictionary';
@@ -61,29 +54,34 @@ export default defineComponent({
       default: false,
     },
   },
-  setup(props) {
-    const fixedStyle = props.fixed
-      ? 'position: fixed; bottom: 0; width: 100%'
-      : '';
-
+  setup() {
     const dictionaryStore = useDictionaryStore();
     const { dictionary } = storeToRefs(dictionaryStore);
 
     const informationStore = useInformationStore();
     const { information } = storeToRefs(informationStore);
 
+    const addressLines = computed(() => {
+      const { address } = information.value || {};
+      if (!address) return [];
+      const join = (...parts) => parts.filter(Boolean).join(', ');
+      return [
+        join(address.street, address.number),
+        address.complement,
+        join(address.neighborhood, address.city, address.state),
+      ].filter(Boolean);
+    });
+
     return {
       dictionary: dictionary.value.components.GeneralFooter,
       information,
-      fixedStyle,
+      addressLines,
     };
   },
   components: {
     NLayoutFooter,
-    NFlex,
     GeneralSocialMediaIcons,
     GeneralCategories,
-    NH2,
   },
 });
 </script>

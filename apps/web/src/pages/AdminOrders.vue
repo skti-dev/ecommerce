@@ -12,8 +12,31 @@
       >
         <n-skeleton height="300px" :sharp="false" />
       </n-flex>
-      <AdminOrdersTable v-else @edit="editOrderEvent" />
+      <AdminOrdersTable
+        v-else
+        @edit="editOrderEvent"
+        @quick="quickAction"
+      />
     </Transition>
+
+    <AdminModal
+      v-if="pendingCancel"
+      :title="`Cancelar pedido ${pendingCancel.order_number_display}?`"
+      confirm-label="Sim, cancelar pedido"
+      confirm-type="error"
+      :busy="isRequestOngoing"
+      @close="pendingCancel = null"
+      @confirm="confirmCancel"
+    >
+      <p>
+        O estoque dos itens volta para a loja e o cliente recebe um e-mail
+        avisando. Um pedido cancelado não pode ser reaberto.
+      </p>
+      <p v-if="pendingCancel.paymentStatus === 'approved'">
+        O pagamento já foi aprovado: ele será marcado como estornado e a
+        devolução do Pix é feita por você, fora da loja.
+      </p>
+    </AdminModal>
 
     <GeneralOrderModal
       v-if="showEditOrder"
@@ -45,6 +68,8 @@ import { Icon } from '@vicons/utils';
 import { NFlex, NH2, NButton, NSkeleton } from 'naive-ui';
 import AdminOrdersTable from '../components/AdminOrdersTable.vue';
 import GeneralOrderModal from '../components/GeneralOrderModal.vue';
+import AdminModal from '../components/AdminModal.vue';
+import { ORDER_ACTIONS, applyAction } from '@/constants/orderActions';
 import { useDictionaryStore } from '@/stores/dictionary';
 import { useOrderStore } from '@/stores/order';
 import { storeToRefs } from 'pinia';
@@ -73,13 +98,46 @@ export default defineComponent({
       showEditOrder.value = false;
     };
 
-    const saveOrder = async (order) => {
-      const { status, message } = await editOrder(order);
-      if (!status) toast.error(message);
-      resetOrder();
+    const saveOrder = async (order, onRefused) => {
+      const { status, message, stopped } = await editOrder(order);
+      if (stopped) return;
+      if (status) {
+        toast.success(message, { closeOnClick: true });
+        resetOrder();
+        return;
+      }
+      if (!onRefused(message)) toast.error(message, { closeOnClick: true });
+    };
+
+    const pendingCancel = ref(null);
+
+    const runAction = async (order, action) => {
+      const { status, message, stopped } = await editOrder(
+        applyAction(order, action)
+      );
+      if (stopped) return false;
+      const text = status
+        ? `Pedido ${order.order_number_display}: ${action.done}`
+        : message;
+      toast[status ? 'success' : 'error'](text, { closeOnClick: true });
+      return status;
+    };
+
+    const quickAction = (order, action) => {
+      if (action.key === 'cancel') pendingCancel.value = order;
+      else runAction(order, action);
+    };
+
+    const confirmCancel = async () => {
+      const cancel = ORDER_ACTIONS.find(({ key }) => key === 'cancel');
+      if (await runAction(pendingCancel.value, cancel))
+        pendingCancel.value = null;
     };
 
     return {
+      pendingCancel,
+      quickAction,
+      confirmCancel,
       resetOrder,
       editOrderEvent,
       showEditOrder,
@@ -100,6 +158,7 @@ export default defineComponent({
     AdminOrdersTable,
     NSkeleton,
     GeneralOrderModal,
+    AdminModal,
   },
 });
 </script>

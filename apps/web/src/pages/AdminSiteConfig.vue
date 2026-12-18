@@ -1,370 +1,189 @@
 <template>
-  <n-flex vertical>
-    <n-h2 id="site-config"> {{ dictionary.siteConfig }} </n-h2>
-    <n-form ref="siteForm" :model="formValue" :rules="rules">
-      <n-form-item :label="dictionary.siteTitle">
+  <div>
+    <div class="ui-admin-sec-header">
+      <n-h2 id="site-config">{{ dictionary.siteConfig }}</n-h2>
+    </div>
+    <n-form
+      ref="formRef"
+      class="admin-form"
+      :model="formValue"
+      :rules="rules"
+      :show-require-mark="false"
+      :disabled="isSaving"
+      @submit.prevent
+    >
+      <n-form-item
+        :label="dictionary.siteTitle"
+        path="pageTitle"
+        :label-props="{ for: 'site-title' }"
+      >
         <n-input
           v-model:value="formValue.pageTitle"
           :placeholder="dictionary.sitePlaceholder"
-        ></n-input>
+          :input-props="{ id: 'site-title' }"
+        />
       </n-form-item>
-      <n-form-item :label="dictionary.faviconTitle">
-        <n-upload
-          :multiple="false"
-          :max="1"
-          :default-upload="false"
-          @change="handleChange"
-          accept=".favicon,.ico,.png"
-          ref="filesRef"
-          list-type="image"
-          :default-file-list="defaultFileList"
-          :show-preview-button="!!false"
-          :key="`site-${defaultFileList.length}-${updateFileKey}`"
+      <AdminImageUpload
+        :value="formValue.faviconImage ? [formValue.faviconImage] : []"
+        :label="dictionary.faviconTitle"
+        hint="Recomendado: PNG quadrado a partir de 32 x 32 px."
+        :disabled="isSaving"
+        @update:value="formValue.faviconImage = $event[0] || ''"
+        @update:busy="isUploading = $event"
+      />
+
+      <fieldset class="layouts">
+        <legend>{{ dictionary.layoutTitle }}</legend>
+        <label
+          v-for="{ value, title, text, icon } in layouts"
+          :key="value"
+          class="layout"
         >
-          <n-upload-dragger :multiple="false" style="margin-top: 10px">
-            <div style="margin-bottom: 12px">
-              <n-icon size="48" depth="3">
-                <ArchiveOutline />
-              </n-icon>
-            </div>
-            <n-p style="font-size: 16px; margin: 0">
-              Clique ou arraste o arquivo para esta área para fazer o upload.
-            </n-p>
-            <n-p depth="3" style="margin: 8px 0 0 0">
-              Extensões permitidas: .ico, .png, .favicon. (16px x 16px
-              recomendado)
-            </n-p>
-          </n-upload-dragger>
-        </n-upload>
-      </n-form-item>
-      <n-form-item :label="dictionary.layoutTitle" style="flex: 1">
-        <n-select
-          v-model:value="formValue.pageLayout.content.layoutType"
-          :placeholder="dictionary.layoutPlaceholder"
-          :options="layoutOptions"
-        ></n-select>
-      </n-form-item>
-      <n-flex horizontalGap="10" justify="center">
-        <n-card
-          title="Todos os produtos"
-          size="small"
-          :class="`n-card-small ${
-            formValue.pageLayout.content.layoutType === 'all' ? 'active' : ''
-          }`"
-          @click="formValue.pageLayout.content.layoutType = 'all'"
-        >
-          <template #cover>
-            <Icon size="200">
-              <Grid28Filled />
-            </Icon>
-          </template>
-          Selecione esse layout para exibir todos os produtos disponíveis.
-        </n-card>
-        <n-card
-          title="Categorias"
-          size="small"
-          :class="`n-card-small ${
-            formValue.pageLayout.content.layoutType === 'categories'
-              ? 'active'
-              : ''
-          }`"
-          @click="formValue.pageLayout.content.layoutType = 'categories'"
-        >
-          <template #cover>
-            <Icon size="200">
-              <SlideGrid24Filled />
-            </Icon>
-          </template>
-          Selecione esse layout para exibir todos os produtos divididos por
-          categorias.
-        </n-card>
-      </n-flex>
+          <input
+            v-model="formValue.pageLayout.content.layoutType"
+            type="radio"
+            name="layout"
+            :value="value"
+            :disabled="isSaving"
+          />
+          <Icon class="layout-icon" size="72"><component :is="icon" /></Icon>
+          <strong>{{ title }}</strong>
+          <span>{{ text }}</span>
+        </label>
+      </fieldset>
+
       <n-form-item
-        style="margin-top: 10px"
+        v-if="formValue.pageLayout.content.layoutType === 'categories'"
         :label="dictionary.categoryTitle"
-        v-show="formValue.pageLayout.content.layoutType === 'categories'"
       >
         <n-select
           v-model:value="formValue.pageLayout.content.categories"
           :placeholder="dictionary.categoryPlaceholder"
           multiple
           :options="categories"
-        ></n-select>
+        />
       </n-form-item>
     </n-form>
-    <n-flex justify="end" class="actions">
-      <n-button
-        type="info"
-        strong
-        @click="handleValidateClick"
-        :aria-label="`${dictionary.btnSave}`"
-      >
-        <template #icon>
-          <Icon :size="20">
-            <SaveOutline />
-          </Icon>
-        </template>
-        {{ dictionary.btnSave }}
-      </n-button>
-    </n-flex>
-  </n-flex>
+    <AdminSaveBar :busy="isSaving || isUploading" @save="save" />
+  </div>
 </template>
 
 <script>
-import { toast } from 'vue3-toastify';
-import { ref, watch, nextTick } from 'vue';
-import {
-  NFlex,
-  NForm,
-  NSelect,
-  NInput,
-  NFormItem,
-  NH2,
-  NH3,
-  NButton,
-  NCard,
-  NUpload,
-  NUploadDragger,
-  NP,
-  NIcon,
-} from 'naive-ui';
-import { ArchiveOutline, SaveOutline } from '@vicons/ionicons5';
+import { defineComponent, ref } from 'vue';
+import { NForm, NFormItem, NH2, NInput, NSelect } from 'naive-ui';
 import { Grid28Filled, SlideGrid24Filled } from '@vicons/fluent';
 import { Icon } from '@vicons/utils';
+import { storeToRefs } from 'pinia';
 import { useDictionaryStore } from '@/stores/dictionary';
 import { useCategoryStore } from '@/stores/category';
-import { storeToRefs } from 'pinia';
-import { useInformationStore } from '@/stores/information';
-import { useFileUpload } from '@/composables/useFileUpload';
+import { useInformationForm } from '@/composables/useInformationForm';
+import { optionalText } from '@/constants/adminValidators';
+import AdminImageUpload from '@/components/AdminImageUpload.vue';
+import AdminSaveBar from '@/components/AdminSaveBar.vue';
 
-export default {
+export default defineComponent({
   setup() {
-    const dictionaryStore = useDictionaryStore();
-    const { dictionary } = storeToRefs(dictionaryStore);
-    const currentDictionary = dictionary.value.components.AdminInformation;
+    const { dictionary } = storeToRefs(useDictionaryStore());
+    const { categories } = storeToRefs(useCategoryStore());
+    const isUploading = ref(false);
 
-    const categoryStore = useCategoryStore();
-    const { categories } = storeToRefs(categoryStore);
-
-    const { uploadFile, getUrl } = useFileUpload();
-    const updateFileKey = ref(0);
-
-    const informationStore = useInformationStore();
-    const { emptyInformation, editInformation, addInformation } =
-      informationStore;
-    const { information } = storeToRefs(informationStore);
-
-    const formValue = ref({ ...emptyInformation });
-    const siteForm = ref(null);
-
-    const hasFormError = ref({
-      pageTitle: true,
-      faviconImage: false,
-      pageLayout: {
-        content: {
-          type: 'all',
-          categories: categories.value,
-        },
-      },
+    const { formValue, formRef, rules, save, isSaving } = useInformationForm({
+      pageTitle: optionalText(),
     });
 
-    const validatePageTitle = (_rule, value) => {
-      if (!value || !value.trim()) {
-        hasFormError.value.pageTitle = true;
-        return false;
-      }
-      hasFormError.value.pageTitle = false;
-      return true;
-    };
-
-    const handleError = () => {
-      toast.error(currentDictionary.invalidForm, { closeOnClick: true });
-    };
-
-    const verifyFormIsValid = () => {
-      try {
-        const isEmpty = Object.values(formValue.value).every((value) => {
-          if (typeof value === 'object' && value !== null) {
-            return Object.values(value).every((nestedValue) => !nestedValue);
-          }
-          return !value;
-        });
-
-        if (isEmpty) {
-          handleError();
-          return false;
-        }
-
-        return true;
-      } catch (err) {
-        console.error('Error invalid form: ', err);
-        handleError();
-        return false;
-      }
-    };
-
-    const saveInformation = async () => {
-      const fc = information.value.id ? editInformation : addInformation;
-      if (information.value.id) formValue.value.id = information.value.id;
-
-      const { message, status, stopped } = await fc(formValue.value);
-      if (stopped) return;
-
-      if (status) {
-        toast.success(message, {
-          closeOnClick: true,
-        });
-        return;
-      }
-
-      toast.error(message, {
-        closeOnClick: true,
-      });
-    };
-
-    const handleValidateClick = async (e) => {
-      if (await verifyFormIsValid()) {
-        await saveInformation();
-      }
-    };
-
-    const filesRef = ref(null);
-    const defaultFileList = ref([]);
-
-    const handleUpload = async (file) => {
-      if (!file) {
-        formValue.value.faviconImage = '';
-        return;
-      }
-
-      const response = await uploadFile(file);
-
-      if (response.error) {
-        updateFileKey.value += 1;
-        toast.error(response.error, { closeOnClick: true });
-        return;
-      }
-
-      formValue.value.faviconImage = response.name;
-    };
-
-    const handleChange = (param) => {
-      const { file, fileList } = param;
-      const validExtensions = [
-        'image/ico',
-        'image/png',
-        'image/x-icon',
-        'image/vnd.microsoft.icon',
-        'image/icon',
-        'image/favicon',
-      ];
-      if (!validExtensions.includes(file.type)) {
-        toast.error('Extensão inválida', { closeOnClick: true });
-        throw new Error('Invalid extension');
-      }
-
-      handleUpload(fileList[0]?.file);
-    };
-
-    watch(
-      () => information.value,
-      (newInformation) => {
-        const isEmpty = Object.values(information.value).every((value) => {
-          if (typeof value === 'object' && value !== null) {
-            return Object.values(value).every((nestedValue) => !nestedValue);
-          }
-          return !value;
-        });
-        if (isEmpty) return;
-
-        let hasAnyValid = false;
-        Object.values(information.value)?.forEach((str) => {
-          if (str || str == '0') hasAnyValid = true;
-        });
-
-        if (hasAnyValid) {
-          if (newInformation.faviconImage) {
-            const faviconImage = newInformation.faviconImage;
-            defaultFileList.value = [
-              {
-                id: 1,
-                name: faviconImage,
-                type: `image/${faviconImage.split('.').pop()}`,
-                url: getUrl(faviconImage),
-                status: 'finished',
-              },
-            ];
-          }
-          formValue.value = { ...newInformation };
-          nextTick(async () => {
-            await verifyFormIsValid();
-          });
-        }
-      },
-      { immediate: true }
-    );
-
-    const rules = {
-      pageTitle: {
-        required: true,
-        validator: validatePageTitle,
-        trigger: 'blur',
-      },
-      faviconImage: {
-        required: false,
-        trigger: 'blur',
-      },
-      pageLayout: {
-        content: {
-          type: {
-            required: true,
-            trigger: 'change',
-          },
-          categories: {
-            required: false,
-            trigger: 'change',
-          },
-        },
-      },
-    };
-
     return {
-      updateFileKey,
-      defaultFileList,
-      filesRef,
-      handleChange,
-      dictionary: currentDictionary,
-      formValue,
-      saveInformation,
-      layoutOptions: [
-        { label: 'Todos produtos', value: 'all' },
-        { label: 'Categorias', value: 'categories' },
-      ],
+      dictionary: dictionary.value.components.AdminInformation,
       categories,
+      formValue,
+      formRef,
       rules,
-      siteForm,
-      handleValidateClick,
+      save,
+      isSaving,
+      isUploading,
+      layouts: [
+        {
+          value: 'all',
+          title: 'Todos os produtos',
+          text: 'Mostra todos os produtos disponíveis em uma lista só.',
+          icon: Grid28Filled,
+        },
+        {
+          value: 'categories',
+          title: 'Categorias',
+          text: 'Mostra os produtos separados por categoria.',
+          icon: SlideGrid24Filled,
+        },
+      ],
     };
   },
   components: {
-    ArchiveOutline,
-    NH2,
-    NH3,
-    NFlex,
-    NForm,
-    NInput,
-    NFormItem,
-    NButton,
-    SaveOutline,
+    AdminImageUpload,
+    AdminSaveBar,
     Icon,
+    NForm,
+    NFormItem,
+    NH2,
+    NInput,
     NSelect,
-    Grid28Filled,
-    SlideGrid24Filled,
-    NCard,
-    NUpload,
-    NUploadDragger,
-    NP,
-    NIcon,
   },
-};
+});
 </script>
+
+<style scoped>
+.layouts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 16px;
+  min-width: 0;
+  max-width: 560px;
+  margin: 0 0 24px;
+  padding: 0;
+  border: 0;
+}
+
+.layouts legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.layout {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 6px;
+  text-align: center;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.layout input {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary-color);
+}
+
+.layout:hover,
+.layout:has(input:checked) {
+  border-color: var(--primary-color);
+}
+
+.layout:has(input:checked) {
+  box-shadow: inset 0 0 0 1px var(--primary-color);
+}
+
+.layout:has(input:focus-visible) {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.layout:has(input:checked) .layout-icon {
+  color: var(--primary-color);
+}
+</style>

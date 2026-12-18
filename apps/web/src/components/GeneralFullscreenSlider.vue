@@ -6,20 +6,19 @@
       align="center"
       style="margin-top: 10px"
     >
-      <n-skeleton
-        height="350px"
-        width="70%"
-        style="min-width: 550px"
-        :sharp="false"
-      />
+      <n-skeleton class="ui-hero" :sharp="false" />
     </n-flex>
     <carousel
       v-else-if="slides?.length"
+      class="ui-hero"
       :items-to-show="1"
-      :autoplay="3000"
+      :autoplay="autoplayFor(slides)"
       :pauseAutoplayOnHover="true"
       :i18n="dictionary"
-      :wrap-around="slides.length > 1 ? true : false"
+      :wrap-around="slides.length > 1"
+      :mouse-drag="slides.length > 1"
+      :touch-drag="slides.length > 1"
+      :class="{ 'ui-hero--single': slides.length === 1 }"
     >
       <slide v-for="slide in slides" :key="slide.id">
         <div
@@ -30,13 +29,13 @@
             :src="getUrl(slide.image)"
             :alt="`Visualização referente ao slide: ${slide.label}`"
           />
-          <span v-text="slide.label"></span>
+          <span v-if="slide.label" v-text="slide.label"></span>
         </div>
       </slide>
 
       <template #addons>
-        <navigation />
-        <pagination />
+        <navigation v-if="slides.length > 1" />
+        <pagination v-if="slides.length > 1" />
       </template>
     </carousel>
   </Transition>
@@ -61,6 +60,7 @@ import { useDictionaryStore } from '@/stores/dictionary';
 import { storeToRefs } from 'pinia';
 import { NSkeleton, NFlex, NImage } from 'naive-ui';
 import { useSlideStore } from '@/stores/slide';
+import { autoplayFor } from '@/composables/useCarousel';
 import { useFileUpload } from '@/composables/useFileUpload';
 
 export default defineComponent({
@@ -78,6 +78,7 @@ export default defineComponent({
       slides,
       loadingSlides,
       getUrl,
+      autoplayFor,
     };
   },
   components: {

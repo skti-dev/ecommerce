@@ -1,11 +1,17 @@
 <template>
   <GeneralHeaderInfos />
   <n-layout-header
+    class="ui-store-header"
     :style="
       theme === themes.light ? `background-color: ${colors.light.primary}` : ''
     "
   >
-    <div @click="backToHomepage" aria-label="Link para ir até a tela inicial">
+    <a
+      href="#/"
+      class="ui-logo-link"
+      aria-label="Ir para a tela inicial"
+      @click.prevent="backToHomepage"
+    >
       <div class="ui-logo">
         <n-skeleton v-if="loadingInformation" width="100px" height="30px" />
         <n-text
@@ -19,153 +25,132 @@
           />
         </span>
       </div>
-    </div>
+    </a>
     <template v-if="isCurrentRouteValid">
       <GeneralHeaderSearch />
       <ul class="ui-nav-buttons">
-        <li class="ui-link" v-tippy="dictionary.loginTitle">
-          <router-link to="/login" aria-label="Fazer login">
-            <Icon :size="20" class="ui-link-icon">
+        <li>
+          <router-link
+            to="/login"
+            class="ui-icon-button"
+            :aria-label="dictionary.loginTitle"
+            v-tippy="dictionary.loginTitle"
+          >
+            <Icon :size="20">
               <UserFilled />
             </Icon>
           </router-link>
         </li>
-        <TransitionGroup name="pulse">
-          <li
-            v-if="!showFloatingButtons"
-            class="ui-link"
-            v-tippy="dictionary.openCart"
+        <li>
+          <router-link
+            to="/wishlist"
+            class="ui-icon-button"
+            :aria-label="dictionary.openWishlist"
+            v-tippy="dictionary.openWishlist"
+          >
+            <Icon :size="18">
+              <Heart />
+            </Icon>
+          </router-link>
+        </li>
+        <li>
+          <button
+            type="button"
+            class="ui-icon-button"
+            :aria-label="cartLabel"
+            v-tippy="cartLabel"
             @click="toggleShowCart()"
-            key="h-cart"
           >
             <Icon :size="20">
               <ShoppingBasketRound />
             </Icon>
             <span
-              class="ui-cart-length"
               v-if="cart.length"
+              :key="totalItems"
+              class="ui-cart-count"
               v-text="cart.length"
-              v-tippy="`${cart.length} itens no carrinho`"
             ></span>
-          </li>
-          <li
-            v-if="!showFloatingButtons"
-            class="ui-link"
-            v-tippy="dictionary.openWishlist"
-            key="h-wishlist"
-          >
-            <router-link to="/wishlist" aria-label="Ir para lista de desejos">
-              <Icon :size="18">
-                <Heart />
-              </Icon>
-            </router-link>
-          </li>
-        </TransitionGroup>
+          </button>
+        </li>
       </ul>
     </template>
   </n-layout-header>
 
-  <Transition name="pulse">
+  <Transition name="bar">
     <div
-      v-if="showFloatingButtons && isCurrentRouteValid"
-      class="ui-header-floating-buttons"
+      v-if="showStickyBar && isCurrentRouteValid"
+      class="ui-sticky-bar ui-shadow"
+      role="navigation"
+      aria-label="Atalhos da loja"
     >
-      <n-button
-        primary
-        round
-        size="small"
-        @click="toggleShowCart()"
-        type="info"
-        v-tippy="dictionary.openCart"
-        placement="left"
-        :aria-label="`${dictionary.openCart}`"
+      <button
+        type="button"
+        class="ui-icon-button ui-sticky-bar__top"
+        :aria-label="dictionary.scrollTop"
+        @click="scrollTop()"
       >
+        <Icon :size="16">
+          <ChevronUp />
+        </Icon>
+        <span v-text="information.brandName || 'Topo'"></span>
+      </button>
+      <router-link
+        to="/wishlist"
+        class="ui-icon-button"
+        :aria-label="dictionary.openWishlist"
+        v-tippy="dictionary.openWishlist"
+      >
+        <Icon :size="18">
+          <Heart />
+        </Icon>
+      </router-link>
+      <button
+        type="button"
+        class="ui-icon-button"
+        :aria-label="cartLabel"
+        v-tippy="cartLabel"
+        @click="toggleShowCart()"
+      >
+        <Icon :size="20">
+          <ShoppingBasketRound />
+        </Icon>
         <span
           v-if="cart.length"
-          class="ui-cart-length-2"
+          :key="totalItems"
+          class="ui-cart-count"
           v-text="cart.length"
-          v-tippy="`${cart.length} itens no carrinho`"
         ></span>
-        <template #icon>
-          <Icon :size="20" :style="cart.length ? 'margin-left: 5px' : ''">
-            <ShoppingBasketRound />
-          </Icon>
-        </template>
-      </n-button>
-      <router-link to="/wishlist" aria-label="Ir para lista de desejos">
-        <n-button
-          primary
-          round
-          type="error"
-          size="small"
-          v-tippy="dictionary.openWishlist"
-          :aria-label="`${dictionary.openWishlist}`"
-        >
-          <template #icon>
-            <Icon :size="17">
-              <Heart />
-            </Icon>
-          </template>
-        </n-button>
-      </router-link>
-      <n-button
-        primary
-        round
-        size="small"
-        color="#CCC"
-        @click="scrollTop()"
-        v-tippy="dictionary.scrollTop"
-        :aria-label="`${dictionary.scrollTop}`"
-      >
-        <template #icon>
-          <Icon :size="20">
-            <ChevronUp />
-          </Icon>
-        </template>
-      </n-button>
+      </button>
     </div>
   </Transition>
   <GeneralCategories
     v-if="rawCategories?.length && isCurrentRouteValid"
-    :contentStyle="'margin: 20px 0; padding: 0 20px'"
+    :contentStyle="'margin: 15px 0; padding: 0 15px'"
   />
 </template>
 
 <style scoped>
-.slide-fade-enter-active {
-  transition: all 150ms ease-out;
+.bar-enter-active,
+.bar-leave-active {
+  transition:
+    transform 180ms ease-out,
+    opacity 180ms ease-out;
 }
 
-.slide-fade-leave-active {
-  transition: all 300ms cubic-bezier(1, 0.5, 0.8, 1);
-}
-
-.slide-fade-enter-from,
-.slide-fade-leave-to {
-  transform: translateY(-2px);
+.bar-enter-from,
+.bar-leave-to {
+  transform: translateY(-100%);
   opacity: 0;
-}
-
-.pulse-enter-active {
-  transition: all 150ms ease-out;
-}
-
-.pulse-enter-from {
-  transform: scale(0.75);
-}
-
-.pulse-leave-to {
-  transform: scale(1);
 }
 </style>
 
 <script>
-import { computed, defineComponent, onMounted, ref } from 'vue';
+import { computed, defineComponent, onMounted, onUnmounted, ref } from 'vue';
 import { ShoppingBasketRound } from '@vicons/material';
 import { UserFilled } from '@vicons/carbon';
 import { Heart, ChevronUp } from '@vicons/fa';
 import { Icon } from '@vicons/utils';
-import { NLayoutHeader, NText, NButton, NFlex, NH3, NSkeleton } from 'naive-ui';
+import { NLayoutHeader, NText, NSkeleton } from 'naive-ui';
 import { useThemeStore } from '@/stores/theme';
 import { useDictionaryStore } from '@/stores/dictionary';
 import { useCartStore } from '@/stores/cart';
@@ -210,9 +195,21 @@ export default defineComponent({
     const { toggleShowCart } = cartStore;
     const { cart } = storeToRefs(cartStore);
 
-    const showFloatingButtons = ref(false);
-    const toggleShowFloatingButtons = () => {
-      showFloatingButtons.value = !showFloatingButtons.value;
+    // Muda a cada alteração de quantidade e reinicia o pulso do contador.
+    const totalItems = computed(() =>
+      cart.value.reduce((sum, { quantity }) => sum + (quantity || 0), 0)
+    );
+    const cartLabel = computed(() => {
+      const { openCart } = dictionary.value.components.GeneralHeader;
+      const { length } = cart.value;
+      if (!length) return openCart;
+      return `${openCart} (${length} ${length === 1 ? 'item' : 'itens'})`;
+    });
+
+    // Só aparece depois que o cabeçalho inteiro saiu da tela.
+    const showStickyBar = ref(false);
+    const handleScroll = () => {
+      showStickyBar.value = window.scrollY > 220;
     };
 
     const { getUrl } = useFileUpload();
@@ -223,7 +220,9 @@ export default defineComponent({
     const scrollTop = () => {
       window.scrollTo({
         top: 0,
-        behavior: 'smooth',
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'auto'
+          : 'smooth',
       });
     };
 
@@ -237,16 +236,11 @@ export default defineComponent({
     });
 
     onMounted(() => {
-      window.addEventListener('scroll', () => {
-        const currentY = window.scrollY;
-        if (currentY > 99) {
-          if (!showFloatingButtons.value) toggleShowFloatingButtons();
-          return;
-        }
-
-        if (showFloatingButtons.value) toggleShowFloatingButtons();
-      });
+      handleScroll();
+      window.addEventListener('scroll', handleScroll, { passive: true });
     });
+
+    onUnmounted(() => window.removeEventListener('scroll', handleScroll));
 
     return {
       theme,
@@ -254,7 +248,9 @@ export default defineComponent({
       colors,
       dictionary: dictionary.value.components.GeneralHeader,
       toggleShowCart,
-      showFloatingButtons,
+      showStickyBar,
+      totalItems,
+      cartLabel,
       scrollTop,
       isCurrentRouteValid,
       information,
@@ -267,8 +263,6 @@ export default defineComponent({
   },
   components: {
     GeneralCategories,
-    NH3,
-    NFlex,
     Icon,
     NLayoutHeader,
     NText,
@@ -276,7 +270,6 @@ export default defineComponent({
     Heart,
     GeneralHeaderSearch,
     ChevronUp,
-    NButton,
     GeneralHeaderInfos,
     UserFilled,
     NSkeleton,

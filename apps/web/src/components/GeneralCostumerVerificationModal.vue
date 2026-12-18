@@ -1,42 +1,51 @@
 <template>
   <div class="ui-blocker fade-in"></div>
-  <div class="ui-cart slide-in">
-    <h2 class="ui-cart-title" v-text="title"></h2>
+  <div
+    class="ui-cart slide-in"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="verification-title"
+  >
+    <h2 id="verification-title" class="ui-cart-title" v-text="title"></h2>
     <div class="ui-cart-content flex-start">
       <n-form
         ref="verificationForm"
         :model="formValue"
         :rules="rules"
-        :size="size"
+        size="large"
+        @submit.prevent="saveUpdate"
       >
-        <n-form-item :label="dictionary.cpfLabel" path="cpf">
+        <n-form-item
+          :label="dictionary.cpfLabel"
+          path="cpf"
+          :label-props="{ for: 'verification-cpf' }"
+        >
           <n-input
             v-model:value="formValue.cpf"
-            :placeholder="dictionary.cpfLabel"
+            placeholder="000.000.000-00"
             :disabled="isRequestOngoing"
-            @keydown.enter="saveUpdate"
+            :input-props="{ id: 'verification-cpf', inputmode: 'numeric' }"
             v-mask="'###.###.###-##'"
             ref="inputRef"
           />
         </n-form-item>
+        <n-flex justify="end" class="actions">
+          <n-button
+            type="success"
+            size="large"
+            attr-type="submit"
+            strong
+            :loading="isRequestOngoing"
+          >
+            <template #icon>
+              <Icon :size="20">
+                <Check />
+              </Icon>
+            </template>
+            {{ dictionary.buttonConfirm }}
+          </n-button>
+        </n-flex>
       </n-form>
-
-      <n-flex justify="end" class="actions">
-        <n-button
-          type="info"
-          strong
-          @click="saveUpdate"
-          :aria-label="`${dictionary.buttonConfirm}`"
-          :disabled="isRequestOngoing"
-        >
-          <template #icon>
-            <Icon :size="20">
-              <Check />
-            </Icon>
-          </template>
-          {{ dictionary.buttonConfirm }}
-        </n-button>
-      </n-flex>
     </div>
   </div>
 </template>
@@ -44,13 +53,13 @@
 <script>
 import { defineComponent, ref, onMounted, onUnmounted, nextTick } from 'vue';
 import { NForm, NFormItem, NInput, NButton, NFlex } from 'naive-ui';
-import { Times } from '@vicons/fa';
 import { Check } from '@vicons/tabler';
 import { Icon } from '@vicons/utils';
-import { toast } from 'vue3-toastify';
 import { useDictionaryStore } from '@/stores/dictionary';
 import { storeToRefs } from 'pinia';
 import { useOrderStore } from '@/stores/order';
+import { useFormValidation } from '@/composables/useFormValidation';
+import { cpf } from '@/constants/validators';
 
 export default defineComponent({
   props: {
@@ -78,116 +87,41 @@ export default defineComponent({
 
     const title = ref(currentDictionary.title);
 
-    const verificationForm = ref(null);
+    // CPF recusado pela API: a mensagem fica no campo até o número mudar.
+    const rejected = ref({ cpf: '', message: '' });
 
-    const hasFormError = ref({
-      cpf: true,
+    const {
+      formRef: verificationForm,
+      rules,
+      validate,
+    } = useFormValidation({
+      cpf: (value) =>
+        cpf(value) ||
+        (value === rejected.value.cpf ? rejected.value.message : ''),
     });
 
-    const handleError = () => {
-      toast.error(currentDictionary.invalidField, { closeOnClick: true });
-    };
-
-    const validateCpf = (_rule, value) => {
-      if (!value || !value.trim()) {
-        hasFormError.value.cpf = true;
-        return false;
-      }
-      let sum = 0;
-      let remainder;
-
-      const cleanedCPF = String(value).replace(/[^\d]/g, '');
-
-      if (cleanedCPF.length !== 11) {
-        hasFormError.value.cpf = true;
-        return false;
-      }
-
-      if (
-        [
-          '00000000000',
-          '11111111111',
-          '22222222222',
-          '33333333333',
-          '44444444444',
-          '55555555555',
-          '66666666666',
-          '77777777777',
-          '88888888888',
-          '99999999999',
-        ].includes(cleanedCPF)
-      ) {
-        hasFormError.value.cpf = true;
-        return false;
-      }
-
-      for (let i = 1; i <= 9; i++) {
-        sum += parseInt(cleanedCPF.substring(i - 1, i)) * (11 - i);
-      }
-
-      remainder = (sum * 10) % 11;
-
-      if (remainder === 10 || remainder === 11) remainder = 0;
-
-      if (remainder !== parseInt(cleanedCPF.substring(9, 10))) {
-        hasFormError.value.cpf = true;
-        return false;
-      }
-
-      sum = 0;
-
-      for (let i = 1; i <= 10; i++) {
-        sum += parseInt(cleanedCPF.substring(i - 1, i)) * (12 - i);
-      }
-
-      remainder = (sum * 10) % 11;
-
-      if (remainder === 10 || remainder === 11) remainder = 0;
-
-      if (remainder !== parseInt(cleanedCPF.substring(10, 11))) {
-        hasFormError.value.cpf = true;
-        return false;
-      }
-
-      hasFormError.value.cpf = false;
-      return true;
-    };
-
-    const verifyFormIsValid = () => {
-      return verificationForm.value
-        .validate()
-        .then(() => true)
-        .catch(() => {
-          handleError();
-          return false;
-        });
-    };
-
     const saveUpdate = async () => {
-      if (await verifyFormIsValid()) {
-        const response = await fetchVerifyOrderNumberByCpf(
-          formValue.value.cpf,
-          props.orderNumber
-        );
-        if (!response.status || !response.data?.id)
-          return toast.error(
+      if (isRequestOngoing.value) return;
+      rejected.value = { cpf: '', message: '' };
+      if (!(await validate())) return;
+
+      const response = await fetchVerifyOrderNumberByCpf(
+        formValue.value.cpf,
+        props.orderNumber
+      );
+      if (response.stopped) return;
+      if (!response.status || !response.data?.id) {
+        rejected.value = {
+          cpf: formValue.value.cpf,
+          message:
             response.message ||
-              'Erro ao realizar a requisição, por favor tente em alguns instantes.'
-          );
-
-        emit('form:valid', {
-          ...response.data,
-        });
+            'Não foi possível conferir agora. Tente de novo',
+        };
+        await validate();
+        return;
       }
-    };
 
-    const rules = {
-      cpf: {
-        required: true,
-        message: currentDictionary.invalidField,
-        trigger: ['blur'],
-        validator: validateCpf,
-      },
+      emit('form:valid', { ...response.data });
     };
 
     onMounted(() => {
@@ -204,11 +138,9 @@ export default defineComponent({
 
     return {
       formValue,
-      hasFormError,
       dictionary: currentDictionary,
       saveUpdate,
       rules,
-      size: 'medium',
       verificationForm,
       title,
       isRequestOngoing,
@@ -221,7 +153,6 @@ export default defineComponent({
     NInput,
     NButton,
     NFlex,
-    Times,
     Check,
     Icon,
   },
@@ -244,6 +175,7 @@ export default defineComponent({
   top: 0;
   right: 0;
   z-index: 9999;
+  box-sizing: border-box;
   width: 400px;
   max-width: 100%;
   padding: 20px;

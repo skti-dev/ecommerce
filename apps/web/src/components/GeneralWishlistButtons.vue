@@ -1,48 +1,28 @@
 <template>
   <n-button
-    v-if="!isWishlist"
     strong
     secondary
-    v-tippy="dictionary.addToWishlist"
-    @click="addToWishlist()"
-    :aria-label="`${dictionary.addToWishlist}`"
+    :type="isWishlist ? 'error' : 'default'"
+    v-tippy="label"
+    :aria-label="label"
+    :class="{ 'is-popping': isPopping }"
+    @click="toggleWishlist()"
   >
     <Icon :size="16">
       <Heart />
     </Icon>
-    <span
-      v-if="fullLabelButton"
-      class="ui-label-button"
-      v-text="dictionary.addToWishlist"
-    ></span>
-  </n-button>
-  <n-button
-    v-else
-    strong
-    secondary
-    type="error"
-    v-tippy="dictionary.removeFromWishlist"
-    @click="removeFromWishlist()"
-    :aria-label="`${dictionary.removeFromWishlist}`"
-  >
-    <Icon :size="16">
-      <Heart />
-    </Icon>
-    <span
-      v-if="fullLabelButton"
-      class="ui-label-button"
-      v-text="dictionary.removeFromWishlist"
-    ></span>
+    <span v-if="fullLabelButton" class="ui-label-button" v-text="label"></span>
   </n-button>
 </template>
 
 <script>
-import { defineComponent, ref } from 'vue';
+import { computed, defineComponent, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useDictionaryStore } from '@/stores/dictionary';
 import { Icon } from '@vicons/utils';
 import { Heart } from '@vicons/fa';
 import { NButton } from 'naive-ui';
+import { usePop } from '@/composables/usePop';
 
 export default defineComponent({
   props: {
@@ -66,22 +46,24 @@ export default defineComponent({
     const lsValue = getLsValue();
     const isWishlist = ref(props.isWishlist || lsValue || false);
 
-    const addToWishlist = () => {
-      isWishlist.value = true;
-      localStorage.setItem(lsWishlistKey, true);
+    const { isPopping, pop } = usePop();
+
+    const toggleWishlist = () => {
+      isWishlist.value = !isWishlist.value;
+
+      if (isWishlist.value) {
+        localStorage.setItem(lsWishlistKey, true);
+        pop();
+      } else localStorage.removeItem(lsWishlistKey);
     };
 
-    const removeFromWishlist = () => {
-      isWishlist.value = false;
-      localStorage.removeItem(lsWishlistKey);
-    };
+    const label = computed(() => {
+      const { addToWishlist, removeFromWishlist } =
+        dictionary.value.components.GeneralProduct;
+      return isWishlist.value ? removeFromWishlist : addToWishlist;
+    });
 
-    return {
-      dictionary: dictionary.value.components.GeneralProduct,
-      addToWishlist,
-      removeFromWishlist,
-      isWishlist,
-    };
+    return { label, toggleWishlist, isWishlist, isPopping };
   },
   components: {
     Icon,

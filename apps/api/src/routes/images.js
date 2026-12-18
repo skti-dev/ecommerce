@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import multer from 'multer';
+import { config } from '../config.js';
 import { HttpError, admin, notFound } from '../lib/http.js';
 import { sniffImage, storage } from '../lib/storage.js';
 import { Image } from '../models.js';
@@ -20,10 +21,27 @@ images.use(admin);
 
 images.get('/', async (_req, res) => {
   const files = await Image.find().sort({ createdAt: -1 });
-  res.json({ files: files.map(({ name, size }) => ({ name, size })) });
+  res.json({
+    files: files.map(({ name, size, protected: original }) => ({
+      name, size, protected: Boolean(original),
+    })),
+  });
 });
 
-images.post('/upload', receive, async (req, res) => {
+// Na demonstração o disco é de todos até o reset: número de imagens enviadas
+// limitado (as originais da loja não contam).
+const demoQuota = async (_req, _res, next) => {
+  const uploaded = () => Image.countDocuments({ protected: { $ne: true } });
+  if (config.demo && (await uploaded()) >= config.demo.maxImages)
+    throw new HttpError(
+      429,
+      `Na demonstração cabem até ${config.demo.maxImages} imagens. ` +
+        `Tudo volta ao original às ${config.demo.time}.`
+    );
+  next();
+};
+
+images.post('/upload', demoQuota, receive, async (req, res) => {
   const kind = req.file && sniffImage(req.file.buffer);
   if (!kind) throw new HttpError(400, 'Use uma imagem JPG, PNG, WebP ou GIF');
   const name = `${randomUUID()}.${kind.ext}`;
@@ -34,6 +52,12 @@ images.post('/upload', receive, async (req, res) => {
 
 images.delete('/delete/:name', async (req, res) => {
   const image = notFound(await Image.findOne({ name: req.params.name }));
+  if (image.protected)
+    throw new HttpError(
+      403,
+      'Esta é uma imagem original da loja e não pode ser excluída. ' +
+        'Só as imagens enviadas pelo painel podem ser removidas.'
+    );
   await storage.remove(image.name);
   await image.deleteOne();
   res.json({ message: 'Imagem removida com sucesso' });

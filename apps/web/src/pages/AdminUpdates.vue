@@ -113,7 +113,7 @@ export default defineComponent({
       showAddUpdate.value = true;
     };
 
-    const fetchEvent = async (fc, params, isRemove) => {
+    const fetchEvent = async (fc, params, { isRemove, onRefused } = {}) => {
       const { message, status, stopped } = await fc(params);
       if (stopped) return;
 
@@ -131,14 +131,15 @@ export default defineComponent({
         return;
       }
 
+      if (onRefused?.(message)) return;
       toast.error(message, {
         closeOnClick: true,
       });
     };
 
-    const saveUpdateEvent = async (update) => {
+    const saveUpdateEvent = async (update, onRefused) => {
       const fc = !update.id ? addUpdate : editUpdate;
-      await fetchEvent(fc, update);
+      await fetchEvent(fc, update, { onRefused });
     };
 
     const editUpdateEvent = (update) => {
@@ -157,7 +158,7 @@ export default defineComponent({
 
     const handleConfirmRemove = () => {
       if (!currentUpdate.value.id) return;
-      fetchEvent(removeUpdate, currentUpdate.value, true);
+      fetchEvent(removeUpdate, currentUpdate.value, { isRemove: true });
     };
 
     return {

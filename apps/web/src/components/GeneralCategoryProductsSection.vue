@@ -46,18 +46,24 @@
   </n-flex>
   <n-flex
     v-else-if="currentSection.products?.length"
-    align="center"
+    align="end"
     justify="space-between"
     row
     :wrap="true"
     style="margin-bottom: 15px"
   >
-    <n-h2 :id="`${currentSection.query_label}`">
-      <span
-        v-if="hasAnyProductActive(currentSection.products)"
-        v-text="currentSection.label"
-      ></span>
-    </n-h2>
+    <div
+      v-if="hasAnyProductActive(currentSection.products)"
+      class="ui-section-head"
+    >
+      <span class="ui-section-head__eyebrow">
+        {{ dictionary.eyebrowCategory }}
+      </span>
+      <n-h2 :id="`${currentSection.query_label}`">
+        {{ currentSection.label }}
+      </n-h2>
+    </div>
+    <n-h2 v-else :id="`${currentSection.query_label}`"></n-h2>
     <GeneralSort @change="handleOrder" :value="currentOrder" />
   </n-flex>
   <div v-else class="ui-error" style="min-height: 300px">
@@ -120,6 +126,7 @@ import GeneralProduct from './GeneralProduct.vue';
 import GeneralPagination from './GeneralPagination.vue';
 import { NFlex, NH2, NSkeleton, NGrid, NGridItem, NButton } from 'naive-ui';
 import { useCategoryStore } from '@/stores/category';
+import { useDictionaryStore } from '@/stores/dictionary';
 
 export default {
   components: {
@@ -145,6 +152,8 @@ export default {
   },
   setup(props) {
     const { section, delay } = props;
+
+    const dictionary = useDictionaryStore().dictionary.components.GeneralSections;
 
     const isRequestOngoing = ref(true);
     const hasError = ref(false);
@@ -226,6 +235,7 @@ export default {
     });
 
     return {
+      dictionary,
       hasAnyProductActive,
       currentPage,
       totalPages,

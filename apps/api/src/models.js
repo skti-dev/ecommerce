@@ -75,14 +75,22 @@ export const Update = model('Update', new Schema(label, opts));
 
 export const Image = model(
   'Image',
-  new Schema({ name: { ...requiredText, unique: true }, size: Number }, opts)
+  new Schema(
+    {
+      name: { ...requiredText, unique: true },
+      size: Number,
+      // Imagens originais da loja (seed): o painel não as exclui.
+      protected: { type: Boolean, default: false },
+    },
+    opts
+  )
 );
 
 export const Information = model(
   'Information',
   new Schema(
     {
-      pageTitle: { type: String, default: 'Loja Teste' },
+      pageTitle: { type: String, default: 'Folha & Fio' },
       faviconImage: String,
       brandName: String,
       brandShortName: String,

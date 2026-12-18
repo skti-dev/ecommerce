@@ -1,5 +1,5 @@
 <template>
-  <n-flex :gap="10" :wrap="false" style="max-width: 300px; width: 100%">
+  <n-flex :gap="10" align="center" :wrap="false" style="max-width: 300px; width: 100%">
     <n-p style="margin: 0; padding: 0"> Ordenação: </n-p>
     <n-select
       :options="options"

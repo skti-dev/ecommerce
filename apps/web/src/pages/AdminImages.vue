@@ -38,10 +38,11 @@
 </template>
 
 <script>
-import { defineComponent, ref } from 'vue';
+import { defineComponent, onMounted, ref } from 'vue';
 import { NFlex, NH2, NSkeleton } from 'naive-ui';
 import { useDictionaryStore } from '@/stores/dictionary';
 import { storeToRefs } from 'pinia';
+import { toast } from 'vue3-toastify';
 import { useImageStore } from '@/stores/image';
 import { Icon } from '@vicons/utils';
 import { Database } from '@vicons/tabler';
@@ -59,6 +60,9 @@ export default defineComponent({
     const { loadingImages, currentImage, currentSizeInMb } =
       storeToRefs(imageStore);
 
+    // Os formulários enviam imagens sem passar por esta store.
+    onMounted(initImages);
+
     const showDeleteImage = ref(false);
 
     const removeImageEvent = (image) => {
@@ -72,7 +76,10 @@ export default defineComponent({
 
     const handleConfirmRemove = async () => {
       if (!currentImage.value.id) return;
-      await removeImage(currentImage.value.id);
+      const { status, message } = await removeImage(currentImage.value.id);
+      if (status)
+        toast.success('Imagem excluída com sucesso', { closeOnClick: true });
+      else if (message) toast.error(message, { closeOnClick: true });
       await initImages();
     };
 

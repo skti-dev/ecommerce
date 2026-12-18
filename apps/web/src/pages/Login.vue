@@ -1,6 +1,6 @@
 <template>
   <n-flex justify="center" class="login__container">
-    <n-card :title="dictionary.title" class="ui-shadow">
+    <n-card :title="dictionary.title" class="login__card ui-shadow">
       <template #header-extra>
         <router-link
           to="/"
@@ -13,37 +13,95 @@
         </router-link>
       </template>
       <n-form
+        id="login-form"
         ref="formRef"
-        :label-width="80"
         :model="formValue"
         :rules="rules"
-        :size="size"
+        size="large"
+        @submit.prevent="handleSubmit"
       >
-        <n-form-item label="📧 E-mail" path="user.email">
+        <section
+          v-if="demo.enabled"
+          class="login__demo"
+          aria-labelledby="login-demo-title"
+        >
+          <p id="login-demo-title" class="login__demo-title">
+            <Icon :size="18" aria-hidden="true"><Flask /></Icon>
+            Conheça o painel de demonstração
+          </p>
+          <dl class="login__demo-list">
+            <div>
+              <dt>E-mail</dt>
+              <dd><code>{{ demo.email }}</code></dd>
+            </div>
+            <div>
+              <dt>Senha</dt>
+              <dd><code>{{ demo.password }}</code></dd>
+            </div>
+          </dl>
+          <p class="login__demo-note">
+            Pode criar, editar e apagar: tudo volta ao original todo dia às
+            {{ demo.resetTime }}<template v-if="zoneLabel">
+              ({{ zoneLabel }})</template
+            >.
+          </p>
+          <n-button
+            type="success"
+            secondary
+            block
+            :loading="isRequestOngoing && isDemoLogin"
+            :disabled="isRequestOngoing"
+            @click="enterAsVisitor"
+          >
+            <template #icon>
+              <Icon><LoginIcon /></Icon>
+            </template>
+            Entrar como visitante
+          </n-button>
+        </section>
+        <n-alert
+          v-if="loginError"
+          type="error"
+          class="login__error"
+          :title="loginError"
+        />
+        <n-form-item
+          label="E-mail"
+          path="user.email"
+          :label-props="{ for: 'login-email' }"
+        >
           <n-input
             v-model:value="formValue.user.email"
-            type="email"
-            :placeholder="dictionary.placeholderEmail"
-            ref="emailInput"
+            placeholder="nome@exemplo.com"
+            :input-props="{
+              id: 'login-email',
+              type: 'email',
+              autocomplete: 'username',
+            }"
             :disabled="isRequestOngoing"
-            @keydown.enter="handleValidateClick"
           />
         </n-form-item>
-        <n-form-item label="🗝️ Senha" path="user.password">
+        <n-form-item
+          label="Senha"
+          path="user.password"
+          :label-props="{ for: 'login-password' }"
+        >
           <n-input
             v-model:value="formValue.user.password"
             type="password"
-            show-password-on="mousedown"
+            show-password-on="click"
             :placeholder="dictionary.placeholderPassword"
             ref="passInput"
             :disabled="isRequestOngoing"
-            autocomplete="current-password"
-            @keydown.enter="handleValidateClick"
+            :input-props="{
+              id: 'login-password',
+              autocomplete: 'current-password',
+            }"
           />
         </n-form-item>
       </n-form>
       <template #footer>
-        <n-flex size="small" style="margin-bottom: 10px">
+        <n-flex size="small" align="center">
           <n-switch
             :aria-label="'Lembrar meu e-mail'"
             :disabled="isRequestOngoing"
@@ -57,27 +115,113 @@
       <template #action>
         <n-button
           type="success"
-          @click="handleValidateClick"
-          :aria-label="`${dictionary.submit}`"
+          size="large"
+          attr-type="submit"
+          form="login-form"
+          :loading="isRequestOngoing"
         >
           {{ dictionary.submit }}
         </n-button>
       </template>
     </n-card>
   </n-flex>
-  <GeneralFooter :hasCategories="true" :fixed="true" />
+  <GeneralFooter :hasCategories="true" />
 </template>
 
 <style scoped>
 .login__container {
-  padding: 60px;
+  min-height: 60svh;
+  padding: 40px 15px;
   align-items: center;
+}
+
+.login__card {
+  width: 100%;
+  max-width: 400px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.login__card :deep(.n-card__content) {
+  padding-bottom: 5px;
+}
+
+.login__card :deep(.n-card__action) {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.login__demo {
+  margin-bottom: 20px;
+  padding: 14px 16px 16px;
+  border: 1px solid rgba(24, 160, 88, 0.3);
+  border-radius: 6px;
+  background-color: rgba(24, 160, 88, 0.06);
+}
+
+:root[data-theme='dark'] .login__demo {
+  border-color: rgba(99, 226, 183, 0.25);
+  background-color: rgba(99, 226, 183, 0.06);
+}
+
+.login__demo-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-weight: 600;
+  color: var(--primary-color);
+}
+
+.login__demo-list {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.login__demo-list > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+
+.login__demo-list dt {
+  min-width: 52px;
+  opacity: 0.75;
+}
+
+.login__demo-list dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.login__demo-list code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 13px;
+  user-select: all;
+}
+
+.login__demo-note {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  opacity: 0.85;
+}
+
+.login__error {
+  margin-bottom: 16px;
+}
+
+.login__card :deep(.n-form-item-feedback-wrapper) {
+  padding-bottom: 8px;
 }
 </style>
 
 <script>
-import { defineComponent, onMounted, ref, nextTick } from 'vue';
+import { defineComponent, onMounted, ref, nextTick, watch } from 'vue';
 import {
+  NAlert,
   NFlex,
   NForm,
   NFormItem,
@@ -92,9 +236,13 @@ import { useDictionaryStore } from '@/stores/dictionary';
 import { storeToRefs } from 'pinia';
 import { Icon } from '@vicons/utils';
 import { HomeOutline } from '@vicons/ionicons5';
+import { Flask, Login as LoginIcon } from '@vicons/tabler';
+import { useDemoStore } from '@/stores/demo';
 import { useUserStore } from '@/stores/user';
 import { useLoadingStore } from '@/stores/loading';
 import { useRouter } from 'vue-router';
+import { useFormValidation } from '@/composables/useFormValidation';
+import { email, filled } from '@/constants/validators';
 import GeneralFooter from '@/components/GeneralFooter.vue';
 
 export default defineComponent({
@@ -113,8 +261,11 @@ export default defineComponent({
     const { handleLogin } = userStore;
     const { isRequestOngoing } = storeToRefs(userStore);
 
-    const emailInput = ref(null);
     const passInput = ref(null);
+
+    const demoStore = useDemoStore();
+    const { demo, zoneLabel } = storeToRefs(demoStore);
+    demoStore.loadDemo();
 
     const lsEmailKey = 'email';
 
@@ -122,63 +273,46 @@ export default defineComponent({
 
     const message = useMessage();
 
-    const formRef = ref(null);
     const formValue = ref({
       user: {
         email: '',
         password: '',
       },
     });
-    const size = 'large';
-    const rules = {
-      user: {
-        email: {
-          required: true,
-          validator(_rule, value) {
-            if (!value || !value.trim('')) return false;
-            const regex =
-              /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|.(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/;
-            const isValid = !!String(value).toLowerCase().match(regex)?.length;
-            return isValid;
-          },
-          message: currentDictionary.invalidField,
-          trigger: ['blur'],
-        },
-        password: {
-          required: true,
-          message: currentDictionary.invalidField,
-          trigger: 'blur',
-        },
+    const { formRef, rules, validate } = useFormValidation({
+      'user.email': email,
+      'user.password': filled('Informe sua senha'),
+    });
+
+    // Recusa da API: vale para o par e-mail e senha, até um deles mudar.
+    const loginError = ref('');
+    watch(
+      formValue,
+      () => {
+        loginError.value = '';
       },
-    };
+      { deep: true }
+    );
 
-    const handleValidateClick = async (e) => {
-      e.preventDefault();
-      formRef.value?.validate((errors) => {
-        if (errors) {
-          if (!formValue.value.user.email) emailInput.value.focus();
-          else if (!formValue.value.user.password) passInput.value.focus();
-          return message.error(currentDictionary.invalidForm);
-        }
-      });
+    const isDemoLogin = ref(false);
 
-      if (
-        !rules.user.email.validator(null, formValue.value.user.email) ||
-        !formValue.value.user.password
-      ) {
-        if (!rules.user.email.validator(null, formValue.value.user.email))
-          emailInput.value.focus();
-        else if (!formValue.value.user.password) passInput.value.focus();
-        return;
-      }
+    const handleSubmit = async () => {
+      if (isRequestOngoing.value || !(await validate())) return;
+      isDemoLogin.value =
+        demo.value.enabled &&
+        formValue.value.user.email.trim() === demo.value.email;
 
+      loginError.value = '';
       const response = await handleLogin({
-        email: formValue.value.user.email,
+        email: formValue.value.user.email.trim(),
         password: formValue.value.user.password,
       });
+      if (response.stopped) return;
 
-      if (!response.status || !response.message) {
-        message.error(response.message || currentDictionary.invalidLogin);
+      if (!response.status) {
+        loginError.value = response.message || currentDictionary.invalidForm;
+        await nextTick();
+        passInput.value?.focus();
         return;
       }
 
@@ -188,6 +322,13 @@ export default defineComponent({
 
       message.success(response.message);
       nextTick(() => router.push('/admin'));
+    };
+
+    // Preenche com a conta de visitante e entra.
+    const enterAsVisitor = () => {
+      formValue.value.user.email = demo.value.email;
+      formValue.value.user.password = demo.value.password;
+      handleSubmit();
     };
 
     const toggleHasRemember = () => {
@@ -211,19 +352,23 @@ export default defineComponent({
 
     return {
       formRef,
-      size,
       formValue,
       rules,
-      handleValidateClick,
+      handleSubmit,
+      loginError,
       dictionary: currentDictionary,
       isRequestOngoing,
-      emailInput,
       passInput,
       hasRemember,
       toggleHasRemember,
+      demo,
+      zoneLabel,
+      isDemoLogin,
+      enterAsVisitor,
     };
   },
   components: {
+    NAlert,
     NFlex,
     NForm,
     NFormItem,
@@ -232,6 +377,8 @@ export default defineComponent({
     NCard,
     Icon,
     HomeOutline,
+    Flask,
+    LoginIcon,
     NSwitch,
     NP,
     GeneralFooter,

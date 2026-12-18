@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import { defineStore } from 'pinia';
 import { API_URL } from '@/constants/variables';
+import { withApiMessage } from '@/constants/apiError';
 
 export const useCouponStore = defineStore('couponState', () => {
   const coupons = ref([]);
@@ -98,7 +99,7 @@ export const useCouponStore = defineStore('couponState', () => {
       });
 
       if (!response.ok) {
-        throw new Error('Network response was not ok');
+        return await withApiMessage(response, error);
       }
 
       await response.json();
@@ -138,7 +139,7 @@ export const useCouponStore = defineStore('couponState', () => {
       });
 
       if (!response.ok) {
-        throw new Error('Network response was not ok');
+        return await withApiMessage(response, error);
       }
 
       await response.json();
@@ -178,7 +179,7 @@ export const useCouponStore = defineStore('couponState', () => {
       });
 
       if (!response.ok) {
-        throw new Error('Network response was not ok');
+        return await withApiMessage(response, error);
       }
 
       await response.json();
@@ -203,7 +204,9 @@ export const useCouponStore = defineStore('couponState', () => {
       body: JSON.stringify({ label }),
     });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.message);
+    // `rejected` separa a recusa da API de uma falha de rede.
+    if (!response.ok)
+      throw Object.assign(new Error(data.message), { rejected: true });
     return data;
   };
 

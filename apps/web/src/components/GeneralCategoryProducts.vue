@@ -1,6 +1,6 @@
 <template>
   <GeneralLoader v-if="!category?.id" />
-  <n-flex vertical style="padding: 2rem">
+  <n-flex vertical class="ui-products">
     <n-flex align="center" justify="space-between" row :wrap="true">
       <n-h2> {{ category?.label }} </n-h2>
       <GeneralSort @change="handleOrder" />

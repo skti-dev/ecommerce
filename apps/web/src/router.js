@@ -119,7 +119,24 @@ const routes = [
   },
 ];
 
+// Os produtos chegam depois da troca de rota: espera a página ter altura.
+const waitForHeight = async (top) => {
+  const limit = Date.now() + 2000;
+  const { documentElement: page } = document;
+  while (page.scrollHeight - page.clientHeight < top && Date.now() < limit) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+};
+
 export const configs = {
   history: createWebHashHistory(),
   routes,
+  // Página nova abre no topo; "voltar" retoma a posição anterior.
+  scrollBehavior: async (to, from, savedPosition) => {
+    if (savedPosition) {
+      await waitForHeight(savedPosition.top);
+      return savedPosition;
+    }
+    return to.path === from.path ? false : { top: 0 };
+  },
 };

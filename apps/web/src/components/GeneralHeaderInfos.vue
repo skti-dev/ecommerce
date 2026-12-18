@@ -3,91 +3,44 @@
     <div>
       <GeneralSocialMediaIcons />
     </div>
-    <Transition name="fade" mode="out-in">
-      <n-skeleton
-        class="ui-carousel-desktop"
-        v-if="loadingUpdates && !hideSlider"
-        text
-        :repeat="1"
-      />
-      <div
-        v-else-if="updates?.length > 0 && !hideSlider"
-        class="ui-carousel-desktop"
+    <!-- Contêiner fixo: o carrossel mede a própria largura só ao montar -->
+    <div v-if="!hideSlider">
+      <n-skeleton v-if="loadingUpdates" text :repeat="1" />
+      <carousel
+        v-else-if="updates?.length"
+        class="ui-nav-slider"
+        :items-to-show="1"
+        :autoplay="autoplayFor(updates)"
+        :pauseAutoplayOnHover="true"
+        :i18n="dictionary"
+        :wrap-around="updates.length > 1"
+        :mouse-drag="updates.length > 1"
+        :touch-drag="updates.length > 1"
       >
-        <carousel
-          class="ui-nav-slider"
-          :items-to-show="1"
-          :autoplay="3000"
-          :pauseAutoplayOnHover="true"
-          :i18n="dictionary"
-          :wrap-around="updates.length > 1 ? true : false"
-        >
-          <slide v-for="(item, index) in updates" :key="`${item.id}_${index}`">
-            {{ item.label }}
-          </slide>
+        <slide v-for="(item, index) in updates" :key="`${item.id}_${index}`">
+          <span class="ui-nav-message">{{ item.label }}</span>
+        </slide>
 
-          <template #addons>
-            <navigation />
-          </template>
-        </carousel>
-      </div>
-    </Transition>
-    <div class="ui-flex-end">
-      <ul class="ui-nav-buttons">
-        <li class="ui-link">
-          <GeneralToggleTheme />
-        </li>
-      </ul>
+        <template #addons>
+          <navigation v-if="updates.length > 1" />
+        </template>
+      </carousel>
+    </div>
+    <div>
+      <GeneralToggleTheme />
     </div>
   </div>
-  <div class="ui-carousel-mobile" v-if="loadingUpdates && !hideSlider">
-    <n-skeleton text :repeat="1" />
-  </div>
-  <div
-    v-else-if="updates?.length > 0 && !hideSlider"
-    class="ui-carousel-mobile"
-  >
-    <carousel
-      class="ui-nav-slider"
-      :items-to-show="1"
-      :autoplay="3000"
-      :pauseAutoplayOnHover="true"
-      :i18n="dictionary"
-      :wrap-around="updates.length > 1 ? true : false"
-    >
-      <slide v-for="(item, index) in updates" :key="`${item.id}_${index}`">
-        {{ item.label }}
-      </slide>
-
-      <template #addons>
-        <navigation />
-      </template>
-    </carousel>
-  </div>
 </template>
-
-<style scoped>
-.fade-enter-active,
-.fade-leave-active {
-  transition: all 150ms ease-out;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-</style>
 
 <script>
 import { defineComponent } from 'vue';
 import 'vue3-carousel/dist/carousel.css';
 import { Carousel, Slide, Navigation } from 'vue3-carousel';
-import { Icon } from '@vicons/utils';
-import { DarkModeFilled, WbSunnyFilled } from '@vicons/material';
 import { useDictionaryStore } from '@/stores/dictionary';
 import { storeToRefs } from 'pinia';
 import GeneralToggleTheme from './GeneralToggleTheme.vue';
 import GeneralSocialMediaIcons from './GeneralSocialMediaIcons.vue';
+import { autoplayFor } from '@/composables/useCarousel';
 import { useUpdateStore } from '@/stores/update';
 import { NSkeleton } from 'naive-ui';
 
@@ -107,16 +60,14 @@ export default defineComponent({
       dictionary: dictionary.value.components.GeneralHeaderInfos,
       updates,
       loadingUpdates,
+      autoplayFor,
     };
   },
   components: {
     GeneralToggleTheme,
     Carousel,
     Slide,
-    DarkModeFilled,
-    WbSunnyFilled,
     Navigation,
-    Icon,
     GeneralSocialMediaIcons,
     NSkeleton,
   },

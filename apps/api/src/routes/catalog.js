@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { config } from '../config.js';
 import { HttpError, limit, notFound, parse } from '../lib/http.js';
 import {
   Category, Coupon, Information, Order, Product, Slide, Update,
@@ -68,9 +69,26 @@ products.get('/paginate', async (req, res) => {
   res.json({ data: items, ...info });
 });
 
+// Busca ignora acentos: "cafe" acha "Café" e "café" acha "Cafe".
+const ACCENTS = {
+  a: 'aáàâãä', e: 'eéèêë', i: 'iíìîï', o: 'oóòôõö', u: 'uúùûü', c: 'cç', n: 'nñ',
+};
+const BASE = Object.fromEntries(
+  Object.entries(ACCENTS).flatMap(([base, all]) => [...all].map((ch) => [ch, base]))
+);
+export const accentInsensitive = (search) =>
+  new RegExp(
+    [...search.toLowerCase()]
+      .map((ch) =>
+        BASE[ch] ? `[${ACCENTS[BASE[ch]]}]` : ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      )
+      .join(''),
+    'i'
+  );
+
 products.get('/query/search', async (req, res) => {
   const search = String(req.query.search ?? '').trim().slice(0, 80);
-  const pattern = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  const pattern = accentInsensitive(search);
   res.json({
     data: await Product.find({ product_name: pattern, is_active: true }).limit(20),
   });
@@ -145,6 +163,18 @@ coupons.post('/validate', limit(20), async (req, res) => {
     'Cupom inválido'
   );
   res.json({ label: code, discount_percentage });
+});
+
+// Loja de teste (Pix simulado ou demonstração): lista os cupons para o
+// checkout sugerir. Numa loja de verdade os códigos não ficam públicos.
+coupons.get('/available', async (_req, res) => {
+  if (!config.pix.simulated && !config.demo) return res.json([]);
+  res.json(
+    await Coupon.find({}, { _id: 0, label: 1, discount_percentage: 1 })
+      .sort({ discount_percentage: 1 })
+      .limit(20)
+      .lean()
+  );
 });
 
 coupons.use(

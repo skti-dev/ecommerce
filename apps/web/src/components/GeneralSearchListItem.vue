@@ -2,6 +2,7 @@
   <div
     ref="itemRef"
     tabindex="0"
+    role="button"
     @focus="$emit('focusChange', product.id)"
     @blur="$emit('focusChange', null)"
     @click="handleOpenProductExpanded()"
@@ -9,41 +10,33 @@
   >
     <n-list-item>
       <template #prefix>
-        <n-image
+        <img
           v-if="product.images && product.images[0]"
+          class="ui-search-image"
           :src="getUrl(product.images[0])"
-          :alt="`Visualização referente ao produto: ${product.product_name}`"
-          width="32px"
-          height="32px"
+          alt=""
         />
-        <div v-else>
-          <Icon :size="60">
+        <span v-else class="ui-search-image">
+          <Icon :size="32">
             <HideImageOutlined />
           </Icon>
-        </div>
+        </span>
       </template>
-      {{ product.product_name }}
-      <template #suffix>
-        <div
-          class="ui-card-prices flex-end"
-          title=""
-          style="white-space: nowrap"
-        >
-          <p
-            v-if="`R$ ${priceDifference}` !== formattedPrice"
-            v-text="`R$ ${priceDifference}`"
-          ></p>
-          <p v-text="formattedPrice"></p>
-        </div>
-        <p style="white-space: nowrap" v-html="formattedDiscount" title=""></p>
-      </template>
+      <p class="ui-search-name">{{ product.product_name }}</p>
+      <div class="ui-card-prices">
+        <p
+          v-if="`R$ ${priceDifference}` !== formattedPrice"
+          v-text="`R$ ${priceDifference}`"
+        ></p>
+        <p v-text="formattedPrice"></p>
+      </div>
     </n-list-item>
   </div>
 </template>
 
 <script>
 import { defineComponent, onMounted, watch, ref } from 'vue';
-import { NListItem, NImage, NP } from 'naive-ui';
+import { NListItem } from 'naive-ui';
 import { HideImageOutlined } from '@vicons/material';
 import { Icon } from '@vicons/utils';
 import { usePrice } from '@/composables/usePrice';
@@ -109,10 +102,8 @@ export default defineComponent({
   },
   components: {
     NListItem,
-    NImage,
     Icon,
     HideImageOutlined,
-    NP,
   },
 });
 </script>

@@ -1,10 +1,44 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import nodemailer from 'nodemailer';
-import { config } from '../config.js';
+import { config, dataDir } from '../config.js';
 import { DELIVERY, ORDER, PAYMENT } from '../models.js';
 
-const transporter =
-  config.mail &&
-  nodemailer.createTransport({ service: 'gmail', auth: config.mail });
+// Conta do Ethereal criada uma vez e guardada em .data/, para o login da caixa
+// de teste não mudar a cada reinício da API.
+const etherealAccount = async () => {
+  const file = path.join(dataDir, 'ethereal-account.json');
+  if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
+  const { user, pass, smtp } = await nodemailer.createTestAccount();
+  const account = { user, pass, smtp };
+  mkdirSync(dataDir, { recursive: true });
+  writeFileSync(file, JSON.stringify(account));
+  console.log(
+    `E-mails de teste no Ethereal: https://ethereal.email/login (login em ${file})`
+  );
+  return account;
+};
+
+const createTransporter = async () => {
+  if (config.mail.provider === 'resend')
+    return nodemailer.createTransport({
+      host: 'smtp.resend.com',
+      port: 465,
+      secure: true,
+      auth: { user: 'resend', pass: config.mail.apiKey },
+    });
+  const { user, pass, smtp } = await etherealAccount();
+  return nodemailer.createTransport({ ...smtp, auth: { user, pass } });
+};
+
+let transporter;
+const getTransporter = () => {
+  transporter ??= createTransporter().catch((err) => {
+    transporter = undefined; // sem rede agora: tenta de novo no próximo e-mail
+    throw err;
+  });
+  return transporter;
+};
 
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escapeHtml = (value) =>
@@ -12,9 +46,16 @@ export const escapeHtml = (value) =>
 
 // Falha de e-mail nunca derruba o pedido.
 const send = async (to, subject, html) => {
-  if (!transporter) return;
+  if (!config.mail) return;
   try {
-    await transporter.sendMail({ from: config.mail.user, to, subject, html });
+    const info = await (await getTransporter()).sendMail({
+      from: config.mail.from,
+      to,
+      subject,
+      html,
+    });
+    const preview = nodemailer.getTestMessageUrl(info);
+    if (preview) console.log(`E-mail "${subject}" para ${to}: ${preview}`);
   } catch (err) {
     console.error('Falha ao enviar e-mail:', err.message);
   }

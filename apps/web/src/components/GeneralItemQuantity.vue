@@ -1,7 +1,6 @@
 <template>
-  <div class="ui-item-quantity">
+  <div class="ui-item-quantity" v-if="canEdit">
     <n-button
-      v-if="canEdit"
       strong
       round
       v-tippy="
@@ -25,16 +24,16 @@
       </template>
     </n-button>
     <input
-      v-if="canEdit"
       type="number"
       min="0"
+      inputmode="numeric"
+      :aria-label="`Quantidade de ${title}`"
       ref="input"
       :value="quantity"
       v-on:keyup.enter="debouncedHandleQuantityInput"
       @blur="debouncedHandleQuantityInput"
     />
     <n-button
-      v-if="canEdit"
       strong
       round
       v-tippy="dictionary.addItem"
@@ -52,18 +51,28 @@
 
 <style scoped>
 input {
-  --n-border: 1px solid rgb(224, 224, 230);
-  border: var(--n-border);
+  box-sizing: border-box;
+  width: 48px;
   height: 34px;
-  min-width: 34px;
-  max-width: 55px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
   border-radius: 18px;
+  background-color: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 14px;
   text-align: center;
+  appearance: textfield;
+}
+
+input::-webkit-inner-spin-button,
+input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
 }
 </style>
 
 <script>
-import { defineComponent, onMounted, ref } from 'vue';
+import { defineComponent, onMounted, ref, watch } from 'vue';
 import { NButton } from 'naive-ui';
 import { Icon } from '@vicons/utils';
 import { Minus, Plus, TrashAlt } from '@vicons/fa';
@@ -101,6 +110,11 @@ export default defineComponent({
     const input = ref(null);
 
     const quantity = ref(props.defaultQuantity || 0);
+    watch(
+      () => props.defaultQuantity,
+      (value) => (quantity.value = value || 0)
+    );
+
     const addQuantity = (newQuantity) => {
       if (!newQuantity) quantity.value += 1;
       else quantity.value = newQuantity;

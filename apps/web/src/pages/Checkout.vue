@@ -1,10 +1,12 @@
 <template>
-  <h1 class="ui-checkout-title" v-text="dictionary.title"></h1>
-  <GeneralFinalizationList
-    v-if="cart && cart.length"
-    :canEdit="false"
-    :callback="toggleShowConfirmation"
-  />
+  <div class="ui-checkout-page">
+    <h1 class="ui-checkout-title" v-text="dictionary.title"></h1>
+    <GeneralFinalizationList
+      v-if="cart && cart.length"
+      :canEdit="false"
+      :callback="toggleShowConfirmation"
+    />
+  </div>
   <template v-if="showConfirmation">
     <div class="ui-blocker fade-in"></div>
     <div class="ui-cart slide-in">
@@ -135,7 +137,10 @@ export default defineComponent({
         costumer: {
           name: formValue.value.name,
           email: formValue.value.email,
-          phone: formValue.value.wppNumber,
+          // Só o +55 da máscara conta como vazio.
+          phone: formValue.value.wppNumber.replace(/\D/g, '').length > 2
+            ? formValue.value.wppNumber
+            : '',
           cpf: formValue.value.cpf,
           address: {
             cep: formValue.value.address.cep,

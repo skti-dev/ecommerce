@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import { defineStore } from 'pinia';
 import { API_URL } from '@/constants/variables';
+import { withApiMessage } from '@/constants/apiError';
 
 export const useUpdateStore = defineStore('updateState', () => {
   const updates = ref([]);
@@ -96,7 +97,7 @@ export const useUpdateStore = defineStore('updateState', () => {
       });
 
       if (!response.ok) {
-        throw new Error('Network response was not ok');
+        return await withApiMessage(response, error);
       }
 
       await response.json();
@@ -136,7 +137,7 @@ export const useUpdateStore = defineStore('updateState', () => {
       });
 
       if (!response.ok) {
-        throw new Error('Network response was not ok');
+        return await withApiMessage(response, error);
       }
 
       await response.json();
@@ -176,7 +177,7 @@ export const useUpdateStore = defineStore('updateState', () => {
       });
 
       if (!response.ok) {
-        throw new Error('Network response was not ok');
+        return await withApiMessage(response, error);
       }
 
       await response.json();

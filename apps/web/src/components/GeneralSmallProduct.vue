@@ -1,10 +1,5 @@
 <template>
-  <n-card
-    v-for="item in items"
-    :key="`${item.id}_${item.quantity}`"
-    size="small"
-    :title="''"
-  >
+  <n-card v-for="item in items" :key="item.id" size="small" :title="''">
     <template #cover>
       <img
         v-if="item.image"
@@ -48,38 +43,24 @@
           :ncmsh="item.ncmsh"
           :dimensions="item.dimensions"
         />
-        <p v-if="!canEdit">{{ item.quantity }}</p>
+        <p v-if="!canEdit" class="quantity">Qtd.: {{ item.quantity }}</p>
 
         <div class="rating" v-if="hasRating">
-          <span
-            v-for="i in Array.from({ length: 5 }, (_, index) => 5 - index)"
+          <button
+            v-for="i in [5, 4, 3, 2, 1]"
             :key="i"
-            :class="{
-              active:
-                i <=
-                (item.currentRating
-                  ? item.currentRating
-                  : item.rating
-                    ? item.rating
-                    : 0),
-            }"
+            type="button"
+            class="ui-icon-button"
+            :class="{ active: i <= currentRating(item) }"
+            :aria-label="`Avaliar ${item.title} com ${i} ${i === 1 ? 'estrela' : 'estrelas'}`"
+            :aria-pressed="i === currentRating(item)"
             @click="rate(i, item)"
           >
-            <Icon :size="20">
-              <StarRateRound
-                v-if="
-                  i <=
-                  (item.currentRating
-                    ? item.currentRating
-                    : item.rating
-                      ? item.rating
-                      : 0)
-                "
-              />
+            <Icon :size="24">
+              <StarRateRound v-if="i <= currentRating(item)" />
               <StarOutlineRound v-else />
             </Icon>
-            <span v-text="i" class="rate-num"></span>
-          </span>
+          </button>
         </div>
       </div>
     </template>
@@ -87,6 +68,10 @@
 </template>
 
 <style scoped>
+.quantity {
+  white-space: nowrap;
+}
+
 .rating {
   display: flex;
   flex-direction: row-reverse;
@@ -94,31 +79,20 @@
   justify-content: center;
 }
 
-.rating > span {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  transition: color 200ms ease;
-  color: #bdc3c7;
-  cursor: pointer;
-  position: relative;
+.rating > button {
+  min-width: 36px;
+  color: #9aa3a8;
 }
 
-.rating > span.active {
-  color: #f1c40f !important;
+.rating > button.active {
+  color: #e0a800;
 }
 
-.rating > span.active,
-.rating > span:hover,
-.rating > span:hover ~ span {
-  color: #f1c40f !important;
-}
-
-.rate-num {
-  position: absolute;
-  font-size: 0.7rem;
-  bottom: 0;
-  transform: translateY(100%);
+@media (hover: hover) {
+  .rating > button:hover,
+  .rating > button:hover ~ button {
+    color: #e0a800;
+  }
 }
 </style>
 
@@ -141,6 +115,8 @@ export default defineComponent({
   setup(_, { emit }) {
     const { getUrl } = useFileUpload();
 
+    const currentRating = (item) => item.currentRating || item.rating || 0;
+
     const rate = (rating, item) => {
       if (rating === item.currentRating) {
         item.currentRating = 0;
@@ -154,6 +130,7 @@ export default defineComponent({
     return {
       getUrl,
       rate,
+      currentRating,
     };
   },
   components: {

@@ -1,6 +1,7 @@
 import { ref, computed } from 'vue';
 import { defineStore, storeToRefs } from 'pinia';
 import { API_URL } from '@/constants/variables';
+import { withApiMessage } from '@/constants/apiError';
 import { useCategoryStore } from './category';
 import { useFileUpload } from '@/composables/useFileUpload';
 
@@ -29,10 +30,10 @@ export const useInformationStore = defineStore('informationState', () => {
       facebook: '',
       instagram: '',
       twitter: '',
-      linkedin: '',
+      linkedin: 'https://www.linkedin.com/in/augusto-seabra-desenvolvedor/',
       youtube: '',
       tiktok: '',
-      whatsapp: '',
+      whatsapp: 'https://wa.me/5511951507441',
     },
     pageTitle: '',
     faviconImage: '',
@@ -160,7 +161,7 @@ export const useInformationStore = defineStore('informationState', () => {
       const data = { ...information };
       if (information.id) data.id = information.id;
       if (!information.pageTitle)
-        data.pageTitle = 'Loja Teste';
+        data.pageTitle = 'Folha & Fio';
       return JSON.stringify(data);
     } catch (err) {
       console.error('parseInformation error: ', err);
@@ -189,7 +190,7 @@ export const useInformationStore = defineStore('informationState', () => {
       });
 
       if (!response.ok) {
-        throw new Error('Network response was not ok');
+        return await withApiMessage(response, error);
       }
 
       await response.json();
@@ -248,7 +249,7 @@ export const useInformationStore = defineStore('informationState', () => {
       });
 
       if (!response.ok) {
-        throw new Error('Network response was not ok');
+        return await withApiMessage(response, error);
       }
 
       await response.json();

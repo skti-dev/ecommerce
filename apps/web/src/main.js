@@ -19,6 +19,8 @@ import mask from './directives/mask';
 import clickAway from './directives/clickAway';
 import { moneyFormatDirective } from './directives/moneyFormat';
 
+import { installPressFeedback } from './composables/usePressFeedback';
+
 import App from './App.vue';
 
 const app = createApp(App);
@@ -34,10 +36,12 @@ app.use(VueTippy, {
 });
 
 app.use(Vue3Toastify, {
-  autoClose: 3000,
+  autoClose: 4500,
 });
 
 app.use(createPinia());
 app.use(createRouter(configs));
 
 app.mount('#app');
+
+installPressFeedback();

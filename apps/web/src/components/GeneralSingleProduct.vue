@@ -1,16 +1,15 @@
 <template>
-  <div class="ui-product-expanded" v-if="currentProduct?.id">
-    <h2
-      v-text="currentProduct.product_name"
-      :title="currentProduct.product_name"
-    ></h2>
+  <div class="ui-product-expanded ui-product-page" v-if="currentProduct?.id">
+    <h1 v-text="currentProduct.product_name"></h1>
     <div class="ui-product-expanded-carousel">
       <carousel
         :items-to-show="1"
-        :autoplay="3000"
+        :autoplay="autoplayFor(currentProduct.images)"
         :pauseAutoplayOnHover="true"
         :i18n="dictionary"
-        :wrap-around="true"
+        :wrap-around="currentProduct.images.length > 1"
+        :mouse-drag="currentProduct.images.length > 1"
+        :touch-drag="currentProduct.images.length > 1"
         v-if="currentProduct.images?.length"
       >
         <slide v-for="(image, index) in currentProduct.images" :key="index">
@@ -21,8 +20,8 @@
         </slide>
 
         <template #addons>
-          <navigation />
-          <pagination />
+          <navigation v-if="currentProduct.images.length > 1" />
+          <pagination v-if="currentProduct.images.length > 1" />
         </template>
       </carousel>
       <div v-else class="ui-card-no-image cursor-default">
@@ -125,6 +124,7 @@ import GeneralWishlistButtons from '@/components/GeneralWishlistButtons.vue';
 import GeneralProductActions from '@/components/GeneralProductActions.vue';
 import GeneralFooter from '@/components/GeneralFooter.vue';
 import GeneralLoader from '@/components/GeneralLoader.vue';
+import { autoplayFor } from '@/composables/useCarousel';
 import { useFileUpload } from '@/composables/useFileUpload';
 
 export default defineComponent({
@@ -192,7 +192,7 @@ export default defineComponent({
           initCategories(),
           initInformation(),
           initSlides(),
-          initUpdates()
+          initUpdates(),
         ]);
       };
 
@@ -201,6 +201,7 @@ export default defineComponent({
 
     return {
       getUrl,
+      autoplayFor,
       currentProduct,
       isLoading,
       dictionary: dictionary.value.pages.SingleProduct,

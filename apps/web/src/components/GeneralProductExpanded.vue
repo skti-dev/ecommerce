@@ -1,6 +1,13 @@
 <template>
   <div class="ui-blocker fade-in" @click="toggleShowProductExpanded(false)"></div>
-  <div class="ui-cart slide-in">
+  <div
+    ref="drawerRef"
+    class="ui-cart ui-drawer slide-in"
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    :aria-label="expandedProduct.title"
+  >
     <n-button
       secondary
       round
@@ -17,23 +24,15 @@
     </n-button>
     <div class="ui-product-expanded">
       <h2 v-text="expandedProduct.title" :title="expandedProduct.title"></h2>
-      <div>
-        <n-button quaternary type="info" style="margin-left: 15px" @click="redirectToProductPage">
-          <template #icon>
-            <Icon :size="14">
-              <ArrowRight />
-            </Icon>
-          </template>
-          {{ dictionary.seeProduct }}
-        </n-button>
-      </div>
       <div class="ui-product-expanded-carousel">
         <carousel
           :items-to-show="1"
-          :autoplay="3000"
+          :autoplay="autoplayFor(expandedProduct.images)"
           :pauseAutoplayOnHover="true"
           :i18n="dictionary"
-          :wrap-around="true"
+          :wrap-around="expandedProduct.images.length > 1"
+          :mouse-drag="expandedProduct.images.length > 1"
+          :touch-drag="expandedProduct.images.length > 1"
           v-if="expandedProduct.images?.length"
         >
           <slide v-for="(image, index) in expandedProduct.images" :key="index">
@@ -44,8 +43,8 @@
           </slide>
 
           <template #addons>
-            <navigation />
-            <pagination />
+            <navigation v-if="expandedProduct.images.length > 1" />
+            <pagination v-if="expandedProduct.images.length > 1" />
           </template>
         </carousel>
         <div v-else class="ui-card-no-image cursor-default">
@@ -55,6 +54,20 @@
         </div>
       </div>
       <div class="ui-product-expanded-actions">
+        <n-button
+          class="ui-product-link"
+          text
+          type="success"
+          icon-placement="right"
+          @click="redirectToProductPage"
+        >
+          <template #icon>
+            <Icon :size="14">
+              <ArrowRight />
+            </Icon>
+          </template>
+          {{ dictionary.seeProduct }}
+        </n-button>
         <h3 v-text="dictionary.descriptionLabel"></h3>
         <n-layout :native-scrollbar="false" style="max-height: 250px">
           <p
@@ -119,7 +132,7 @@
 </template>
 
 <script>
-import { defineComponent, nextTick, onMounted, onUnmounted } from "vue";
+import { defineComponent, nextTick } from "vue";
 import { useProductStore } from "@/stores/product";
 import { NButton, NLayout } from "naive-ui";
 import { Icon } from "@vicons/utils";
@@ -134,6 +147,8 @@ import GeneralProductActions from "./GeneralProductActions.vue";
 import { useThemeStore } from "@/stores/theme";
 import { useRouter } from "vue-router";
 import { formatNameToUrl } from "@/constants/utils";
+import { useDrawer } from "@/composables/useDrawer";
+import { autoplayFor } from "@/composables/useCarousel";
 import { useFileUpload } from "@/composables/useFileUpload";
 
 export default defineComponent({
@@ -160,15 +175,11 @@ export default defineComponent({
       nextTick(() => router.push(`/product/${name}`));
     };
 
-    onMounted(() => {
-      document.body.style.overflow = "hidden";
-    });
-
-    onUnmounted(() => {
-      document.body.style.overflow = "auto";
-    });
+    const { drawerRef } = useDrawer(() => toggleShowProductExpanded(false));
 
     return {
+      drawerRef,
+      autoplayFor,
       getUrl,
       toggleShowProductExpanded,
       expandedProduct,

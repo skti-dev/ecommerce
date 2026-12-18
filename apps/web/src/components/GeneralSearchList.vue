@@ -3,7 +3,6 @@
     class="ui-general-search-list"
     v-click-away="closeDropdown"
     :native-scrollbar="false"
-    style="max-height: 500px; width: 100%"
   >
     <n-list>
       <GeneralSearchListItem
@@ -34,7 +33,6 @@ export default defineComponent({
   },
   emits: ['closeDropdown'],
   setup(props, { emit }) {
-    const { products } = props;
     const focusedIndex = ref(-1);
 
     const closeDropdown = () => {
@@ -71,7 +69,9 @@ export default defineComponent({
     };
 
     const handleKeyDown = (event) => {
+      const { products } = props;
       const itemsCount = products.length;
+      if (event.key === 'Escape') return closeDropdown();
       if (event.key === 'ArrowDown') {
         focusedIndex.value = (focusedIndex.value + 1) % itemsCount;
         event.preventDefault();

@@ -22,7 +22,7 @@
         </n-button>
         <n-flex vertical :size="[0, 0]" align="center">
           <n-p style="margin: 0">Recomenda-se tentar de novo.</n-p>
-          <n-p style="margin: 0">🛰️ Lentidão detectada.</n-p>
+          <n-p style="margin: 0">O carregamento está demorando mais que o normal.</n-p>
         </n-flex>
       </n-flex>
     </Transition>

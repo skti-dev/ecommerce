@@ -38,9 +38,16 @@ export const useThemeStore = defineStore('theme', () => {
     theme,
     (newValue) => {
       const root = document.documentElement;
+      root.dataset.theme = newValue;
       root.style.setProperty(
         '--primary-color',
         newValue === themes.dark ? '#63e2b7' : '#18A058'
+      );
+      root.style.setProperty(
+        '--primary-color-transparent',
+        newValue === themes.dark
+          ? 'rgba(99, 226, 183, 0.12)'
+          : 'rgba(24, 160, 88, 0.1)'
       );
     },
     { immediate: true }

@@ -1,13 +1,15 @@
 <template>
-  <n-flex vertical>
-    <n-h2 id="brand-config"> {{ dictionary.brandConfig }} </n-h2>
+  <div>
+    <div class="ui-admin-sec-header">
+      <n-h2 id="brand-config">{{ dictionary.brandConfig }}</n-h2>
+    </div>
     <AdminBrandConfigForm />
-  </n-flex>
+  </div>
 </template>
 
 <script>
 import { defineComponent } from 'vue';
-import { NFlex, NH2 } from 'naive-ui';
+import { NH2 } from 'naive-ui';
 import { useDictionaryStore } from '@/stores/dictionary';
 import { storeToRefs } from 'pinia';
 import AdminBrandConfigForm from '@/components/AdminBrandConfigForm.vue';
@@ -24,7 +26,6 @@ export default defineComponent({
   },
   components: {
     NH2,
-    NFlex,
     AdminBrandConfigForm,
   },
 });

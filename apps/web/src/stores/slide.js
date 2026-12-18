@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import { defineStore } from 'pinia';
 import { API_URL } from '@/constants/variables';
+import { withApiMessage } from '@/constants/apiError';
 
 export const useSlideStore = defineStore('slideState', () => {
   const slides = ref([]);
@@ -98,7 +99,7 @@ export const useSlideStore = defineStore('slideState', () => {
       });
 
       if (!response.ok) {
-        throw new Error('Network response was not ok');
+        return await withApiMessage(response, error);
       }
 
       await response.json();
@@ -138,7 +139,7 @@ export const useSlideStore = defineStore('slideState', () => {
       });
 
       if (!response.ok) {
-        throw new Error('Network response was not ok');
+        return await withApiMessage(response, error);
       }
 
       await response.json();
@@ -178,7 +179,7 @@ export const useSlideStore = defineStore('slideState', () => {
       });
 
       if (!response.ok) {
-        throw new Error('Network response was not ok');
+        return await withApiMessage(response, error);
       }
 
       await response.json();

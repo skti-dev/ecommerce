@@ -45,7 +45,7 @@ const orderSchema = z.object({
   costumer: z.object({
     name: text.min(3),
     email: z.email().max(200),
-    phone: onlyDigits.refine((v) => v.length >= 10, 'telefone inválido'),
+    phone: onlyDigits.refine((v) => !v || v.length >= 10, 'telefone inválido').default(''),
     cpf: onlyDigits.refine(cpfIsValid, 'CPF inválido'),
     address: z
       .object({

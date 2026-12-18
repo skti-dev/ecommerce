@@ -22,7 +22,10 @@
     "
     @click="handleMinClick()"
   >
-    🔴 Compra mínima de R$ 5,00 | Frete não incluso
+    <template #icon>
+      <Icon><AlertCircleOutline /></Icon>
+    </template>
+    Compra mínima de R$ 5,00 | Frete não incluso
   </n-button>
   <n-button
     v-if="canEdit"
@@ -41,6 +44,7 @@
 
   <div class="ui-price" v-if="!canEdit">
     <form-wizard
+      ref="wizardRef"
       nextButtonText="Continuar"
       backButtonText="Voltar"
       finishButtonText="Finalizar"
@@ -49,133 +53,286 @@
       @on-complete="onComplete"
     >
       <tab-content title="Frete" :beforeChange="validateFreightStep">
-        <GeneralFreight
-          :initialCep="initialCep"
-          @update:userGoGetIt="userGoGetItUpdate"
-          @update:cep="formCepUpdate"
-        />
         <n-form
-          :model="formValue"
-          :rules="rules"
-          :size="size"
-          v-if="!userGoGetIt"
-          style="width: 100%"
+          ref="freightFormRef"
+          class="ui-form-freight"
+          :model="freightModel"
+          :rules="freightRules"
+          size="large"
+          @submit.prevent
+          @keyup.stop
         >
-          <h3 v-text="'Endereço de entrega'" style="margin: 0"></h3>
-          <n-form-item :label="'CEP'">
-            <n-input
-              v-model:value="formValue.address.cep"
-              :placeholder="'CEP'"
-              v-mask="'#####-###'"
-            ></n-input>
-          </n-form-item>
-          <n-flex>
-            <n-form-item :label="'Cidade'" style="flex: 1">
-              <n-input
-                v-model:value="formValue.address.city"
-                :placeholder="'Cidade'"
-                :disabled="isLoadingCep || !isCepValid"
-              ></n-input>
-            </n-form-item>
-            <n-form-item :label="'Estado'">
-              <n-input
-                v-model:value="formValue.address.state"
-                :placeholder="'Estado'"
-                :disabled="isLoadingCep || !isCepValid"
-              ></n-input>
-            </n-form-item>
-          </n-flex>
-          <n-flex>
-            <n-form-item :label="'Endereço'" style="flex: 1">
-              <n-input
-                v-model:value="formValue.address.street"
-                :placeholder="'Endereço'"
-                :disabled="isLoadingCep || !isCepValid"
-              ></n-input>
-            </n-form-item>
-            <n-form-item :label="'Número'">
-              <n-input
-                v-model:value="formValue.address.number"
-                :placeholder="'Número'"
-                :disabled="isLoadingCep || !isCepValid"
-                ref="addressNumberInput"
-              ></n-input>
-            </n-form-item>
-          </n-flex>
-          <n-form-item :label="'Complemento'" style="flex: 1">
-            <n-input
-              v-model:value="formValue.address.complement"
-              :placeholder="'Complemento'"
-              :disabled="isLoadingCep || !isCepValid"
-            ></n-input>
-          </n-form-item>
-          <n-form-item :label="'Bairro'">
-            <n-input
-              v-model:value="formValue.address.neighborhood"
-              :placeholder="'Bairro'"
-              :disabled="isLoadingCep || !isCepValid"
-            ></n-input>
-          </n-form-item>
-          <n-switch @click="toggleIsAddressSaved" :value="isAddressSaved" />
-          <n-button text style="margin-left: 10px" @click="toggleIsAddressSaved"
-            >Salvar endereço</n-button
-          >
+          <GeneralFreight
+            v-model:cep="formValue.address.cep"
+            :loading="isLoadingCep"
+            @calculate="handleCalculate"
+          />
+          <template v-if="!userGoGetIt && hasShipping">
+            <h3 class="ui-address-title">Endereço de entrega</h3>
+            <p v-if="!isCepValid" class="ui-address-hint">
+              {{
+                isLoadingCep
+                  ? 'Buscando o endereço...'
+                  : 'Informe o CEP acima para preencher o endereço.'
+              }}
+            </p>
+            <div class="ui-address-grid">
+              <n-form-item
+                label="Endereço"
+                path="address.street"
+                :label-props="{ for: 'address-street' }"
+              >
+                <n-input
+                  v-model:value="formValue.address.street"
+                  placeholder="Rua, avenida..."
+                  :disabled="!isCepValid"
+                  :input-props="{
+                    id: 'address-street',
+                    autocomplete: 'address-line1',
+                  }"
+                />
+              </n-form-item>
+              <n-form-item
+                label="Número"
+                path="address.number"
+                :label-props="{ for: 'address-number' }"
+              >
+                <n-input
+                  v-model:value="formValue.address.number"
+                  placeholder="Ex.: 120"
+                  :disabled="!isCepValid"
+                  :input-props="{ id: 'address-number' }"
+                />
+              </n-form-item>
+              <n-form-item
+                label="Complemento (opcional)"
+                :label-props="{ for: 'address-complement' }"
+                class="ui-address-wide"
+              >
+                <n-input
+                  v-model:value="formValue.address.complement"
+                  placeholder="Apartamento, bloco, referência"
+                  :disabled="!isCepValid"
+                  :input-props="{
+                    id: 'address-complement',
+                    autocomplete: 'address-line2',
+                  }"
+                />
+              </n-form-item>
+              <n-form-item
+                label="Bairro"
+                :label-props="{ for: 'address-neighborhood' }"
+                class="ui-address-wide"
+              >
+                <n-input
+                  v-model:value="formValue.address.neighborhood"
+                  placeholder="Bairro"
+                  :disabled="!isCepValid"
+                  :input-props="{
+                    id: 'address-neighborhood',
+                    autocomplete: 'address-level3',
+                  }"
+                />
+              </n-form-item>
+              <n-form-item
+                label="Cidade"
+                path="address.city"
+                :label-props="{ for: 'address-city' }"
+              >
+                <n-input
+                  v-model:value="formValue.address.city"
+                  placeholder="Cidade"
+                  :disabled="!isCepValid"
+                  :input-props="{
+                    id: 'address-city',
+                    autocomplete: 'address-level2',
+                  }"
+                />
+              </n-form-item>
+              <n-form-item
+                label="Estado"
+                :label-props="{ for: 'address-state' }"
+              >
+                <n-input
+                  v-model:value="formValue.address.state"
+                  placeholder="UF"
+                  :disabled="!isCepValid"
+                  :input-props="{
+                    id: 'address-state',
+                    autocomplete: 'address-level1',
+                  }"
+                />
+              </n-form-item>
+            </div>
+            <div class="ui-save-address">
+              <n-switch
+                v-model:value="isAddressSaved"
+                aria-labelledby="save-address-label"
+              />
+              <span
+                id="save-address-label"
+                @click="isAddressSaved = !isAddressSaved"
+                >Salvar endereço neste navegador</span
+              >
+            </div>
+          </template>
         </n-form>
       </tab-content>
       <tab-content title="Informações" :beforeChange="validateInfoStep">
         <div class="ui-form-checkout">
-          <n-form :model="formValue" :rules="rules" :size="size">
-            <n-form-item :label="dictionary.labelName" path="name">
-              <n-input
-                v-model:value="formValue.name"
-                :placeholder="`${dictionary.labelInit} ${dictionary.labelName.toLowerCase()}`"
-              />
+          <n-form
+            ref="infoFormRef"
+            class="ui-form-info"
+            :model="formValue"
+            :rules="infoRules"
+            size="large"
+            @submit.prevent
+            @keyup.stop
+          >
+            <n-form-item
+              :label="dictionary.labelName"
+              path="name"
+              :label-props="{ for: 'info-name' }"
+            >
+              <div class="ui-generate-row">
+                <n-input
+                  v-model:value="formValue.name"
+                  placeholder="Ex.: Maria da Silva"
+                  :input-props="{ id: 'info-name', autocomplete: 'name' }"
+                />
+                <n-button
+                  v-if="canGenerate"
+                  size="large"
+                  secondary
+                  aria-label="Gerar nome de teste"
+                  @click="generate('name')"
+                >
+                  Gerar
+                </n-button>
+              </div>
             </n-form-item>
-            <n-form-item :label="dictionary.labelEmail" path="email">
-              <n-input
-                v-model:value="formValue.email"
-                type="email"
-                :placeholder="`${dictionary.labelInit} ${dictionary.labelEmail.toLowerCase()}`"
-              />
+            <n-form-item
+              :label="dictionary.labelEmail"
+              path="email"
+              :label-props="{ for: 'info-email' }"
+            >
+              <div class="ui-generate-row">
+                <n-input
+                  v-model:value="formValue.email"
+                  placeholder="nome@exemplo.com"
+                  :input-props="{
+                    id: 'info-email',
+                    type: 'email',
+                    autocomplete: 'email',
+                  }"
+                />
+                <n-button
+                  v-if="canGenerate"
+                  size="large"
+                  secondary
+                  aria-label="Gerar e-mail de teste"
+                  @click="generate('email')"
+                >
+                  Gerar
+                </n-button>
+              </div>
             </n-form-item>
-            <n-form-item :label="dictionary.labelCPF" path="cpf">
-              <n-input
-                v-model:value="formValue.cpf"
-                :placeholder="`${dictionary.labelInit} ${dictionary.labelCPF}`"
-                v-mask="'###.###.###-##'"
-              />
+            <n-form-item
+              :label="dictionary.labelCPF"
+              path="cpf"
+              :label-props="{ for: 'info-cpf' }"
+            >
+              <div class="ui-generate-row">
+                <n-input
+                  v-model:value="formValue.cpf"
+                  placeholder="000.000.000-00"
+                  :input-props="{ id: 'info-cpf', inputmode: 'numeric' }"
+                  v-mask="'###.###.###-##'"
+                />
+                <n-button
+                  v-if="canGenerate"
+                  size="large"
+                  secondary
+                  aria-label="Gerar CPF de teste"
+                  @click="generate('cpf')"
+                >
+                  Gerar
+                </n-button>
+              </div>
             </n-form-item>
-            <n-form-item :label="dictionary.labelPhone" path="wppNumber">
+            <n-form-item
+              :label="dictionary.labelPhone"
+              path="wppNumber"
+              :label-props="{ for: 'info-phone' }"
+            >
               <n-input
                 v-model:value="formValue.wppNumber"
-                :placeholder="`${dictionary.labelInit} ${dictionary.labelPhone.toLowerCase()}`"
-                type="phone"
+                placeholder="+55 (11) 99999-9999"
+                :input-props="{
+                  id: 'info-phone',
+                  type: 'tel',
+                  autocomplete: 'tel',
+                }"
                 v-mask="'+55 (##) #####-####'"
               />
             </n-form-item>
           </n-form>
         </div>
       </tab-content>
-      <tab-content title="Cupom de desconto">
-        <div class="ui-frete">
-          <n-input
-            v-model:value="coupon"
-            type="text"
-            :placeholder="dictionary.couponPlaceholder"
-            @keydown.enter="validateCoupon()"
-          />
-          <n-button
-            :aria-label="`Validar cupom`"
-            primary
-            strong
-            :disabled="!coupon"
-            @click="validateCoupon()"
-          >
-            <Icon>
-              <DiscountRound :size="20" />
-            </Icon>
-            <span class="ui-label-button" v-text="'Validar'"></span>
-          </n-button>
+      <tab-content title="Cupom" :beforeChange="validateCouponStep">
+        <n-form-item
+          label="Cupom de desconto (opcional)"
+          size="large"
+          :label-props="{ for: 'coupon' }"
+          :validation-status="couponFeedback.status"
+          :feedback="couponFeedback.message"
+          class="ui-coupon"
+          @keyup.stop
+        >
+          <div class="ui-coupon-row">
+            <n-input
+              ref="couponInput"
+              v-model:value="coupon"
+              :placeholder="dictionary.couponPlaceholder"
+              :input-props="{ id: 'coupon', autocomplete: 'off' }"
+              @keydown.enter="validateCoupon()"
+            />
+            <n-button
+              v-if="isCouponApplied"
+              size="large"
+              @click="removeCoupon()"
+            >
+              Remover
+            </n-button>
+            <n-button
+              v-else
+              size="large"
+              :loading="isCouponLoading"
+              @click="validateCoupon()"
+            >
+              <template #icon>
+                <Icon><DiscountRound /></Icon>
+              </template>
+              Validar
+            </n-button>
+          </div>
+        </n-form-item>
+        <div v-if="availableCoupons.length" class="ui-coupon-list">
+          <p id="coupon-list-label">Cupons desta loja de teste:</p>
+          <ul aria-labelledby="coupon-list-label">
+            <li v-for="item in availableCoupons" :key="item.label">
+              <n-button
+                size="small"
+                secondary
+                :type="
+                  currentCoupon?.label === item.label ? 'primary' : 'default'
+                "
+                @click="pickCoupon(item.label)"
+              >
+                {{ item.label }} · {{ item.discount_percentage }}%
+              </n-button>
+            </li>
+          </ul>
         </div>
       </tab-content>
       <tab-content title="Pagamento">
@@ -202,7 +359,7 @@
     strong
     type="success"
     class="ui-cart-bottom-button"
-    @click="validateOpenCheckout()"
+    @click="openCheckout()"
     :aria-label="`${dictionary.nextStepTitle}`"
     :disabled="isDisabled"
   >
@@ -223,24 +380,125 @@
 .fade-leave-to {
   opacity: 0;
 }
+
+.ui-form-freight {
+  width: 100%;
+}
+
+.ui-address-title {
+  margin: 8px 0 12px;
+}
+
+.ui-address-hint {
+  margin: -6px 0 12px;
+  font-size: 14px;
+  opacity: 0.75;
+}
+
+.ui-address-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 150px);
+  align-items: start;
+  gap: 4px 20px;
+}
+
+.ui-address-grid > :nth-child(1),
+.ui-address-grid > :nth-child(5) {
+  grid-column: 1 / 3;
+}
+
+.ui-address-grid > :nth-child(4) {
+  grid-column: 2 / 4;
+}
+
+.ui-save-address {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 10px;
+}
+
+.ui-save-address span {
+  cursor: pointer;
+}
+
+.ui-coupon {
+  margin-bottom: 12px;
+}
+
+.ui-coupon :deep(.n-form-item-feedback--success) {
+  color: var(--primary-color);
+}
+
+.ui-coupon-row {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.ui-coupon-row .n-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ui-generate-row {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.ui-generate-row .n-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ui-coupon-list {
+  margin: -4px 0 16px;
+}
+
+.ui-coupon-list p {
+  margin: 0 0 8px;
+  font-size: 14px;
+  opacity: 0.75;
+}
+
+.ui-coupon-list ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-form-freight :deep(.n-form-item-feedback-wrapper) {
+  padding-bottom: 8px;
+}
+
+@media (max-width: 600px) {
+  .ui-address-grid {
+    grid-template-columns: minmax(0, 1fr) 128px;
+    column-gap: 12px;
+  }
+
+  .ui-address-grid > :nth-child(n) {
+    grid-column: auto;
+  }
+
+  .ui-address-grid > .ui-address-wide:nth-child(n) {
+    grid-column: 1 / -1;
+  }
+}
 </style>
 
 <script>
 import { defineComponent, computed, ref, watch, nextTick } from 'vue';
 import { storeToRefs } from 'pinia';
 import { Icon } from '@vicons/utils';
-import {
-  NButton,
-  NInput,
-  NForm,
-  NFormItem,
-  NP,
-  NFlex,
-  NSwitch,
-} from 'naive-ui';
+import { NButton, NInput, NForm, NFormItem, NSwitch } from 'naive-ui';
 import { FormWizard, TabContent } from 'vue3-form-wizard';
 import 'vue3-form-wizard/dist/style.css';
-import { BagCheckOutline } from '@vicons/ionicons5';
+import { AlertCircleOutline, BagCheckOutline } from '@vicons/ionicons5';
 import { DiscountRound } from '@vicons/material';
 import { useDictionaryStore } from '@/stores/dictionary';
 import { useCartStore } from '@/stores/cart';
@@ -251,8 +509,20 @@ import GeneralFreight from './GeneralFreight.vue';
 import { useCouponStore } from '@/stores/coupon';
 import { useRouter } from 'vue-router';
 import { useInformationStore } from '@/stores/information';
-import { addCurrencyMask, validateCep } from '@/constants/utils';
+import { addCurrencyMask } from '@/constants/utils';
 import { useFreightStore } from '@/stores/freight';
+import { useFormValidation } from '@/composables/useFormValidation';
+import { useDemoStore } from '@/stores/demo';
+import { generateCpf, generateEmail, generateName } from '@/constants/testData';
+import { API_URL } from '@/constants/variables';
+import {
+  cep,
+  cpf,
+  email,
+  filled,
+  fullName,
+  phone,
+} from '@/constants/validators';
 
 export default defineComponent({
   props: {
@@ -280,38 +550,33 @@ export default defineComponent({
     const { currentCoupon } = storeToRefs(couponStore);
 
     const informationStore = useInformationStore();
-    const { openDeliveryAddressOnMaps } = informationStore;
-    const { addressDeliveryStr, information } = storeToRefs(informationStore);
+    const { information } = storeToRefs(informationStore);
 
     const freightStore = useFreightStore();
-    const { calculateFreight, userGoGetItFreight } = freightStore;
-    const { selectedFreight, userGoGetIt } = storeToRefs(freightStore);
+    const {
+      calculateFreight,
+      resetFreight,
+      toggleUserGoGetIt,
+      userGoGetItFreight,
+    } = freightStore;
+    const {
+      selectedFreight,
+      userGoGetIt,
+      freightList,
+      freightError,
+      isFreightLoading,
+    } = storeToRefs(freightStore);
+
+    const wizardRef = ref(null);
 
     const isLoadingCep = ref(false);
     const isCepValid = ref(false);
-    const addressNumberInput = ref(null);
+    const isCepNotFound = ref(false);
 
     const isAddressSaved = ref(false);
 
-    const isValidCoupon = ref(currentCoupon?.value?.label || false);
-
-    const toggleIsAddressSaved = () => {
-      isAddressSaved.value = !isAddressSaved.value;
-
-      if (isAddressSaved.value) {
-        localStorage.setItem(
-          'address',
-          JSON.stringify(formValue.value.address)
-        );
-      } else {
-        localStorage.removeItem('address');
-      }
-    };
-
-    const couponRate = computed(() =>
-      isValidCoupon.value
-        ? (currentCoupon.value?.discount_percentage || 0) / 100
-        : 0
+    const couponRate = computed(
+      () => (currentCoupon.value?.discount_percentage || 0) / 100
     );
 
     // Só para exibição: quem decide o valor cobrado é o servidor.
@@ -328,8 +593,7 @@ export default defineComponent({
       )
     );
     const productsTotal = computed(
-      () =>
-        productsValue.value - round(productsValue.value * couponRate.value)
+      () => productsValue.value - round(productsValue.value * couponRate.value)
     );
 
     const totalPrice = computed(() =>
@@ -358,7 +622,6 @@ export default defineComponent({
       email: '',
       wppNumber: '',
       cpf: '',
-      userGoGetIt: false,
       address: {
         cep: '',
         city: '',
@@ -370,94 +633,121 @@ export default defineComponent({
       },
     });
 
-    const hasFormError = ref({
-      phone: true,
-      name: true,
-      cpf: true,
-      email: true,
-      userGoGetIt: false,
-      address: {
-        street: false,
-        number: false,
-        complement: false,
-        neighborhood: false,
-        city: false,
-        state: false,
-        cep: false,
-      },
+    const {
+      formRef: infoFormRef,
+      rules: infoRules,
+      validate: validateInfoStep,
+      revalidate: revalidateInfo,
+    } = useFormValidation(
+      { name: fullName, email, cpf, wppNumber: phone },
+      { optional: ['wppNumber'] }
+    );
+
+    // Botões "Gerar" só em desenvolvimento ou na loja de demonstração.
+    const { demo } = storeToRefs(useDemoStore());
+    const canGenerate = computed(
+      () => import.meta.env.DEV || !!demo.value.enabled
+    );
+
+    const generate = async (field) => {
+      const values = formValue.value;
+      if (field === 'cpf') values.cpf = generateCpf();
+      if (field === 'name') values.name = generateName();
+      if (field === 'email')
+        values.email = generateEmail(
+          fullName(values.name) ? undefined : values.name
+        );
+      await nextTick();
+      revalidateInfo();
+    };
+
+    // A API só devolve a lista numa loja de teste; numa loja real vem vazia.
+    const availableCoupons = ref([]);
+    if (!props.canEdit)
+      fetch(`${API_URL}/coupons/available`)
+        .then((res) => (res.ok ? res.json() : []))
+        .then((list) => (availableCoupons.value = list))
+        .catch(() => {});
+
+    const couponInput = ref(null);
+    const couponError = ref('');
+    const isCouponLoading = ref(false);
+    const typedCoupon = computed(() => coupon.value?.trim() || '');
+
+    const isCouponApplied = computed(
+      () =>
+        !!currentCoupon.value?.label &&
+        typedCoupon.value === currentCoupon.value.label
+    );
+
+    const couponFeedback = computed(() => {
+      if (couponError.value)
+        return { status: 'error', message: couponError.value };
+      const { label, discount_percentage } = currentCoupon.value || {};
+      if (!label) return {};
+      return {
+        status: 'success',
+        message: `Cupom ${label} aplicado: ${discount_percentage}% de desconto nos produtos`,
+      };
     });
 
+    watch(coupon, () => {
+      couponError.value = '';
+    });
+
+    const failCoupon = (message) => {
+      couponError.value = message;
+      couponInput.value?.focus();
+      return false;
+    };
+
     const validateCoupon = async () => {
-      const label = coupon.value?.trim();
-      if (!label || label === currentCoupon?.value?.label) return;
+      const label = typedCoupon.value;
+      if (!label) return failCoupon('Digite o código do cupom');
+      if (isCouponApplied.value) return true;
+      if (isCouponLoading.value) return false;
+
+      isCouponLoading.value = true;
       try {
         setCurrentCoupon(await checkCoupon(label));
-        isValidCoupon.value = true;
-        toast.success('Cupom adicionado com sucesso');
-      } catch (err) {
-        isValidCoupon.value = false;
-        setCurrentCoupon({});
-        toast.error(err.message || 'Cupom inválido');
-      }
-    };
-
-    const handleError = () => {
-      const inputElements = document.querySelectorAll(
-        '.n-form .n-input__input-el'
-      );
-      let hasFocused = false;
-      inputElements.forEach((input) => {
-        if (hasFocused) return;
-        if (
-          !input.value ||
-          input.parentElement.parentElement.parentElement.classList.contains(
-            'n-input--error-status'
-          )
-        ) {
-          input.focus();
-          hasFocused = true;
-        }
-      });
-
-      toast.error(currentDictionary.invalidFormData, {
-        closeOnClick: true,
-      });
-    };
-
-    const verifyFormIsValid = () => {
-      try {
-        if (
-          !formValue.value.name?.trim() ||
-          /[0-9]/g.test(formValue.value.name) ||
-          formValue.value.name?.split(' ').length < 2
-        ) {
-          hasFormError.value.name = true;
-          throw new Error('Nome inválido');
-        }
-        if (!formValue.value.email?.trim()) {
-          hasFormError.value.email = true;
-          throw new Error('Email inválido');
-        }
-        if (!formValue.value.cpf?.trim()) {
-          hasFormError.value.cpf = true;
-          throw new Error('CPF inválido');
-        }
-        if (!formValue.value.wppNumber?.trim()) {
-          hasFormError.value.phone = true;
-          throw new Error('Telefone inválido');
-        }
-
+        couponError.value = '';
         return true;
       } catch (err) {
-        console.error('Error invalid form: ', err);
-        handleError();
-        return false;
+        if (!err.rejected) {
+          console.error('Error check coupon: ', err);
+          toast.error('Não foi possível validar o cupom. Tente de novo');
+          return false;
+        }
+        setCurrentCoupon({});
+        return failCoupon(err.message || 'Cupom inválido');
+      } finally {
+        isCouponLoading.value = false;
       }
     };
 
-    const confirmOrder = () => {
-      const hasError = !verifyFormIsValid();
-      if (hasError) return;
+    const removeCoupon = () => {
+      setCurrentCoupon({});
+      coupon.value = '';
+      couponInput.value?.focus();
+    };
+
+    const pickCoupon = (label) => {
+      coupon.value = label;
+      validateCoupon();
+    };
+
+    // Código digitado e não validado não passa em silêncio sem o desconto.
+    const validateCouponStep = () => !typedCoupon.value || validateCoupon();
+
+    const confirmOrder = async () => {
+      // Mudar o carrinho durante a compra desfaz a escolha do frete.
+      if (!selectedFreight.value) {
+        wizardRef.value.navigateToTab(0);
+        await nextTick();
+        await validateFreightStep();
+        return;
+      }
+      if (!(await validateInfoStep())) return;
 
       if (props.callback) {
         const data = {
@@ -493,168 +783,175 @@ export default defineComponent({
       toggleShowCart(false);
     };
 
-    const formCepUpdate = (value) => {
-      formValue.value.address.cep = value;
-    };
-
-    const userGoGetItUpdate = (value) => {
-      formValue.value.userGoGetIt = value;
-
-      if (formValue.value.address.cep) {
-        formValue.value.address.cep = '';
-        formValue.value.address.city = '';
-        formValue.value.address.state = '';
-        formValue.value.address.street = '';
-        formValue.value.address.number = '';
-        formValue.value.address.complement = '';
-        formValue.value.address.neighborhood = '';
-      }
-    };
-
     const handleMask = (price) => {
       return addCurrencyMask(price);
     };
 
-    const validateOpenCheckout = () => {
-      if (props.canEdit) return openCheckout();
-
-      const hasError = verifyFormIsValid();
-      if (hasError) return;
-
-      const hasDeliveryError =
-        !formValue.value.userGoGetIt && !formValue.value.address.cep;
-      if (hasDeliveryError) {
-        toast.error('Selecione um frete ou retirada no local', {
-          closeOnClick: true,
-        });
-        return;
-      }
-
-      const hasFreightError =
-        formValue.value.address.cep &&
-        !formValue.value.address.number &&
-        !formValue.value.address.complement;
-
-      if (hasFreightError) {
-        toast.error('Preencha o número e/ou complemento do endereço', {
-          closeOnClick: true,
-        });
-        return;
-      }
-
-      openCheckout();
-    };
-
-    watch(
-      () => formValue.value.address.cep,
-      async () => {
-        if (isLoadingCep.value) return;
-        isLoadingCep.value = true;
-
-        const resetFormAddress = () => {
-          formValue.value.address.street = '';
-          formValue.value.address.neighborhood = '';
-          formValue.value.address.city = '';
-          formValue.value.address.state = '';
-          formValue.value.address.number = '';
-          formValue.value.address.complement = '';
-        };
-
-        if (!validateCep(formValue.value.address.cep)) {
-          resetFormAddress();
-          isLoadingCep.value = false;
-          isCepValid.value = false;
-          return;
-        }
-
-        isCepValid.value = true;
-        const cep = formValue.value.address.cep;
-        let hasError = false;
-        try {
-          const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
-          const data = await response.json();
-          if (data.erro) throw new Error('Invalid CEP');
-          formValue.value.address.street = data.logradouro;
-          formValue.value.address.neighborhood = data.bairro;
-          formValue.value.address.city = data.localidade;
-          formValue.value.address.state = data.uf;
-          nextTick(() => addressNumberInput.value?.focus());
-
-          if (props.canEdit) return;
-          if (!selectedFreight.value && !formValue.value.userGoGetIt)
-            calculateFreight(cep);
-        } catch (err) {
-          console.error('Error validating CEP: ', err);
-          toast.error(err.message || err);
-          resetFormAddress();
-          hasError = true;
-        } finally {
-          isLoadingCep.value = false;
-          if (hasError) isCepValid.value = false;
-          if (isAddressSaved.value)
-            localStorage.setItem(
-              'address',
-              JSON.stringify(formValue.value.address)
-            );
-        }
-      }
+    const hasShipping = computed(
+      () => information.value?.delivery?.hasShipping !== false
     );
 
-    watch(
-      () => userGoGetIt.value,
-      () => {
-        const hasAddress = localStorage.getItem('address');
-        if (hasAddress) {
-          const rawValue = {
-            cep: '',
-            city: '',
-            state: '',
+    const freightModel = computed(() => ({
+      address: formValue.value.address,
+      freightId: selectedFreight.value?.id,
+    }));
+
+    // Campos ainda bloqueados não cobram nada: o aviso fica só no CEP.
+    const whenCepIsValid = (validator) => (value) =>
+      isCepValid.value ? validator(value) : '';
+
+    const validateCepField = (value) => {
+      const message = cep(value);
+      if (message) return message;
+      if (isCepNotFound.value) return 'CEP não encontrado. Confira os números';
+      if (freightError.value) return freightError.value;
+      const isWaiting = isLoadingCep.value || isFreightLoading.value;
+      return isWaiting || freightList.value.length
+        ? ''
+        : 'Calcule o frete deste CEP para continuar';
+    };
+
+    const validateFreightChoice = (id) => {
+      if (id) return '';
+      if (!hasShipping.value) return 'Ative a retirada no local para continuar';
+      if (isLoadingCep.value || isFreightLoading.value)
+        return 'Aguarde o cálculo do frete';
+      return freightList.value.length ? 'Escolha uma opção de entrega' : '';
+    };
+
+    const {
+      formRef: freightFormRef,
+      rules: freightRules,
+      validate: validateFreightStep,
+      validateField: validateFreightField,
+      revalidate: revalidateFreight,
+    } = useFormValidation({
+      'address.cep': validateCepField,
+      freightId: validateFreightChoice,
+      'address.street': whenCepIsValid(filled('Informe o endereço')),
+      'address.number': whenCepIsValid(filled('Informe o número')),
+      'address.city': whenCepIsValid(filled('Informe a cidade')),
+    });
+
+    let lastLookup = 0;
+
+    const lookupAddress = async () => {
+      lastLookup += 1;
+      const lookup = lastLookup;
+      const { address } = formValue.value;
+
+      isCepNotFound.value = false;
+      isLoadingCep.value = true;
+      try {
+        const response = await fetch(
+          `https://viacep.com.br/ws/${address.cep}/json/`
+        );
+        const data = await response.json();
+        if (lookup !== lastLookup) return;
+        if (data.erro) {
+          isCepNotFound.value = true;
+          return;
+        }
+        // Trocar o CEP limpa os campos; aqui só se completa o que está vazio.
+        address.street ||= data.logradouro;
+        address.neighborhood ||= data.bairro;
+        address.city ||= data.localidade;
+        address.state ||= data.uf;
+      } catch (err) {
+        if (lookup !== lastLookup) return;
+        console.error('Error fetching address: ', err);
+        toast.error('Não foi possível buscar o endereço. Preencha os campos');
+      } finally {
+        if (lookup === lastLookup) isLoadingCep.value = false;
+      }
+
+      isCepValid.value = true;
+      if (!userGoGetIt.value) calculateFreight(address.cep);
+    };
+
+    const handleCalculate = () => {
+      if (cep(formValue.value.address.cep)) validateFreightField('address.cep');
+      else lookupAddress();
+    };
+
+    const readSavedAddress = () => {
+      try {
+        return JSON.parse(localStorage.getItem('address')) || {};
+      } catch (err) {
+        console.error('Error getting address from local storage: ', err);
+        return {};
+      }
+    };
+
+    // No carrinho lateral não há etapa de frete.
+    if (!props.canEdit) {
+      if (localStorage.getItem('userGoGetIt') === 'true')
+        toggleUserGoGetIt(true);
+
+      const { address } = formValue.value;
+      const saved = readSavedAddress();
+      Object.assign(address, saved);
+      if (props.initialCep) address.cep = props.initialCep;
+      // Escolher um frete guarda só o CEP; "Salvar endereço" guarda tudo.
+      isAddressSaved.value = !!saved.street;
+      if (!userGoGetIt.value && !cep(address.cep)) lookupAddress();
+
+      watch(
+        () => address.cep.replace(/\D/g, ''),
+        () => {
+          lastLookup += 1;
+          isLoadingCep.value = false;
+          isCepValid.value = false;
+          isCepNotFound.value = false;
+          Object.assign(address, {
             street: '',
             number: '',
             complement: '',
             neighborhood: '',
-          };
-          try {
-            formValue.value.address = {
-              ...rawValue,
-              ...JSON.parse(hasAddress),
-            };
-            isAddressSaved.value = true;
-          } catch (err) {
-            formValue.value.address = rawValue;
-
-            isAddressSaved.value = false;
-            console.error('Error getting address from local storage: ', err);
-          }
+            city: '',
+            state: '',
+          });
+          resetFreight();
+          if (!cep(address.cep)) lookupAddress();
         }
-      },
-      { immediate: true }
-    );
+      );
 
-    const validateFreightStep = () => {
-      if (formValue.value.userGoGetIt) return true;
+      watch(userGoGetIt, (isPickup) => {
+        if (!isPickup && !cep(address.cep)) lookupAddress();
+      });
 
-      if (!selectedFreight.value) {
-        toast.error('Selecione um frete ou retirada no local', {
-          closeOnClick: true,
-        });
-        return false;
-      }
+      watch(
+        [isAddressSaved, address],
+        ([isSaved], [wasSaved]) => {
+          if (isSaved) localStorage.setItem('address', JSON.stringify(address));
+          else if (wasSaved) localStorage.removeItem('address');
+        },
+        { deep: true }
+      );
 
-      const { street, city, number } = formValue.value.address;
-      if (!userGoGetIt.value && (!street || !city || !number)) {
-        toast.error('Preencha o endereço de entrega com número', {
-          closeOnClick: true,
-        });
-        return false;
-      }
+      watch(selectedFreight, (freight) => {
+        if (freight && !userGoGetIt.value && !isAddressSaved.value)
+          localStorage.setItem('address', JSON.stringify({ cep: address.cep }));
+      });
 
-      return true;
-    };
+      watch(
+        [
+          isLoadingCep,
+          isFreightLoading,
+          isCepValid,
+          freightList,
+          selectedFreight,
+        ],
+        () => revalidateFreight(),
+        { flush: 'post' }
+      );
 
-    const validateInfoStep = () => {
-      return verifyFormIsValid();
-    };
+      watch(
+        () => isCepNotFound.value || freightError.value,
+        (hasError) => hasError && validateFreightField('address.cep'),
+        { flush: 'post' }
+      );
+    }
 
     const onComplete = () => {
       confirmOrder();
@@ -662,196 +959,47 @@ export default defineComponent({
 
     return {
       onComplete,
+      infoFormRef,
+      infoRules,
       validateInfoStep,
       validateFreightStep,
       handleMask,
-      addressDeliveryStr,
-      userGoGetItUpdate,
+      wizardRef,
+      freightFormRef,
+      freightRules,
+      freightModel,
+      handleCalculate,
+      hasShipping,
       userGoGetIt,
-      openDeliveryAddressOnMaps,
       validateCoupon,
+      validateCouponStep,
+      removeCoupon,
+      pickCoupon,
+      availableCoupons,
+      currentCoupon,
+      canGenerate,
+      generate,
+      couponInput,
+      couponFeedback,
+      isCouponApplied,
+      isCouponLoading,
       dictionary: currentDictionary,
       isDisabled,
       coupon,
       totalDiscount,
       totalPrice,
-      validateOpenCheckout,
+      openCheckout,
       cart,
       confirmOrder,
       addCurrencyMask,
-      size: 'medium',
       formValue,
       themes,
       theme,
       totalProducts,
       handleMinClick,
-      addressNumberInput,
       isCepValid,
       isLoadingCep,
       isAddressSaved,
-      toggleIsAddressSaved,
-      information,
-      formCepUpdate,
-      rules: {
-        cpf: {
-          required: true,
-          message: currentDictionary.invalidField,
-          trigger: ['blur'],
-          validator(_rule, value) {
-            if (!value || !value.trim()) {
-              hasFormError.value.cpf = true;
-              return false;
-            }
-            let sum = 0;
-            let remainder;
-
-            const cleanedCPF = String(value).replace(/[^\d]/g, '');
-
-            if (cleanedCPF.length !== 11) {
-              hasFormError.value.cpf = true;
-              return false;
-            }
-
-            if (
-              [
-                '00000000000',
-                '11111111111',
-                '22222222222',
-                '33333333333',
-                '44444444444',
-                '55555555555',
-                '66666666666',
-                '77777777777',
-                '88888888888',
-                '99999999999',
-              ].includes(cleanedCPF)
-            ) {
-              hasFormError.value.cpf = true;
-              return false;
-            }
-
-            for (let i = 1; i <= 9; i++) {
-              sum += parseInt(cleanedCPF.substring(i - 1, i)) * (11 - i);
-            }
-
-            remainder = (sum * 10) % 11;
-
-            if (remainder === 10 || remainder === 11) remainder = 0;
-
-            if (remainder !== parseInt(cleanedCPF.substring(9, 10))) {
-              hasFormError.value.cpf = true;
-              return false;
-            }
-
-            sum = 0;
-
-            for (let i = 1; i <= 10; i++) {
-              sum += parseInt(cleanedCPF.substring(i - 1, i)) * (12 - i);
-            }
-
-            remainder = (sum * 10) % 11;
-
-            if (remainder === 10 || remainder === 11) remainder = 0;
-
-            if (remainder !== parseInt(cleanedCPF.substring(10, 11))) {
-              hasFormError.value.cpf = true;
-              return false;
-            }
-
-            hasFormError.value.cpf = false;
-            return true;
-          },
-        },
-        name: {
-          required: true,
-          message: currentDictionary.invalidField,
-          trigger: ['blur'],
-          validator(_rule, value) {
-            if (!value || !value.trim()) {
-              hasFormError.value.name = true;
-              return false;
-            }
-            if (/[0-9]/g.test(value)) {
-              hasFormError.value.name = true;
-              return false;
-            }
-            const regex =
-              /\b[A-Za-zÀ-ú][A-Za-zÀ-ú]+,?\s[A-Za-zÀ-ú][A-Za-zÀ-ú]{2,19}\b/gi;
-            const isValid = regex.test(value);
-            hasFormError.value.name = !isValid;
-            return isValid;
-          },
-        },
-        email: {
-          required: true,
-          validator(_rule, value) {
-            if (!value || !value.trim('')) {
-              hasFormError.value.email = true;
-              return false;
-            }
-            const regex =
-              /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|.(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/;
-            const isValid = !!String(value).toLowerCase().match(regex)?.length;
-            hasFormError.value.email = !isValid;
-            return isValid;
-          },
-          message: currentDictionary.invalidField,
-          trigger: ['blur'],
-        },
-        wppNumber: {
-          required: true,
-          message: currentDictionary.invalidField,
-          trigger: ['blur'],
-          validator(_rule, value) {
-            if (!value || !value.trim('')) {
-              hasFormError.value.phone = true;
-              return false;
-            }
-            const regex =
-              /^(?:(?:\+|00)?(55)\s?)?(?:\(?([1-9][0-9])\)?\s?)?(?:((?:9\d|[2-9])\d{3})\-?(\d{4}))$/;
-            const isValid = regex.test(value);
-            hasFormError.value.phone = !isValid;
-            return isValid;
-          },
-        },
-        address: {
-          street: {
-            required: false,
-            message: currentDictionary.invalidField,
-            trigger: ['blur'],
-          },
-          number: {
-            required: false,
-            message: currentDictionary.invalidField,
-            trigger: ['blur'],
-          },
-          complement: {
-            required: false,
-            message: currentDictionary.invalidField,
-            trigger: ['blur'],
-          },
-          neighborhood: {
-            required: false,
-            message: currentDictionary.invalidField,
-            trigger: ['blur'],
-          },
-          city: {
-            required: false,
-            message: currentDictionary.invalidField,
-            trigger: ['blur'],
-          },
-          state: {
-            required: false,
-            message: currentDictionary.invalidField,
-            trigger: ['blur'],
-          },
-          cep: {
-            required: false,
-            message: currentDictionary.invalidField,
-            trigger: ['blur'],
-          },
-        },
-      },
     };
   },
   components: {
@@ -861,12 +1009,11 @@ export default defineComponent({
     NInput,
     NButton,
     Icon,
+    AlertCircleOutline,
     BagCheckOutline,
     NForm,
     NFormItem,
     GeneralSmallProduct,
-    NP,
-    NFlex,
     NSwitch,
     GeneralFreight,
   },

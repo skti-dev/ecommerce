@@ -1,13 +1,16 @@
 <template>
-  <Icon
-    :size="20"
-    @click="toggleTheme()"
-    class="ui-link-icon"
+  <button
+    type="button"
+    class="ui-icon-button"
     v-tippy="themeTitle"
+    :aria-label="themeTitle"
+    @click="toggleTheme()"
   >
-    <DarkModeFilled v-if="theme === themes.light" />
-    <WbSunnyFilled v-else />
-  </Icon>
+    <Icon :size="20">
+      <DarkModeFilled v-if="theme === themes.light" />
+      <WbSunnyFilled v-else />
+    </Icon>
+  </button>
 </template>
 
 <script>

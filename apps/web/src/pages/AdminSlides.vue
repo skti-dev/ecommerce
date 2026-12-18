@@ -115,7 +115,7 @@ export default defineComponent({
       showAddSlide.value = true;
     };
 
-    const fetchEvent = async (fc, params, isRemove) => {
+    const fetchEvent = async (fc, params, { isRemove, onRefused } = {}) => {
       const { message, status, stopped } = await fc(params);
       if (stopped) return;
 
@@ -133,14 +133,15 @@ export default defineComponent({
         return;
       }
 
+      if (onRefused?.(message)) return;
       toast.error(message, {
         closeOnClick: true,
       });
     };
 
-    const saveSlideEvent = async (slide) => {
+    const saveSlideEvent = async (slide, onRefused) => {
       const fc = !slide.id ? addSlide : editSlide;
-      await fetchEvent(fc, slide);
+      await fetchEvent(fc, slide, { onRefused });
     };
 
     const editSlideEvent = (slide) => {
@@ -159,7 +160,7 @@ export default defineComponent({
 
     const handleConfirmRemove = () => {
       if (!currentSlide.value.id) return;
-      fetchEvent(removeSlide, currentSlide.value, true);
+      fetchEvent(removeSlide, currentSlide.value, { isRemove: true });
     };
 
     return {

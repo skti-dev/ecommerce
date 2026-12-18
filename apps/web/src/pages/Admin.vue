@@ -1,45 +1,58 @@
 <template>
-  <n-flex vertical justify="center" class="admin__container">
-    <n-h1>
-      <Icon :size="40">
-        <AdminPanelSettingsRound />
-      </Icon>
-      {{ dictionary.title }}
-    </n-h1>
-    <n-space vertical>
-      <n-layout has-sider>
-        <n-layout-sider
-          bordered
-          content-style="padding: 0 15px 0 0"
-          collapse-mode="width"
-          :collapsed-width="80"
-          :width="240"
+  <div class="admin">
+    <header class="admin-top">
+      <n-h1 class="admin-title">
+        <Icon :size="32"><AdminPanelSettingsRound /></Icon>
+        {{ dictionary.title }}
+      </n-h1>
+      <n-button
+        class="admin-menu-button"
+        :aria-expanded="showMenu"
+        @click="showMenu = true"
+      >
+        <template #icon>
+          <Icon><MenuOutline /></Icon>
+        </template>
+        Menu
+      </n-button>
+    </header>
+    <n-layout has-sider class="admin-body">
+      <n-layout-sider
+        class="admin-sider"
+        bordered
+        collapse-mode="width"
+        :collapsed-width="64"
+        :width="240"
+        :collapsed="collapsed"
+        show-trigger
+        @collapse="collapsed = true"
+        @expand="collapsed = false"
+      >
+        <n-menu
+          :options="menuOptions"
+          :value="$route.name"
           :collapsed="collapsed"
-          show-trigger
-          @collapse="collapsed = true"
-          @expand="collapsed = false"
-        >
-          <n-menu
-            :options="menuOptions"
-            @update:value="handleUpdateValue"
-            :collapsed="collapsed"
-            :collapsed-width="64"
-            :collapsed-icon-size="20"
-            :expand-icon="expandIcon"
-          />
-        </n-layout-sider>
-        <!-- 94px: header | 63px: footer | 176px: padding conteúdo interno -->
-        <n-layout
-          style="height: calc(100vh - (94px + 176px + 63px))"
-          content-style="padding: 0 35px 15px 15px"
-          :native-scrollbar="false"
-        >
-          <router-view />
-        </n-layout>
-      </n-layout>
-    </n-space>
-  </n-flex>
+          :collapsed-width="64"
+          :collapsed-icon-size="20"
+          @update:value="handleUpdateValue"
+        />
+      </n-layout-sider>
+      <main class="admin-content">
+        <router-view />
+      </main>
+    </n-layout>
+  </div>
   <GeneralFooter :isAdmin="true" />
+
+  <n-drawer v-model:show="showMenu" placement="left" width="min(280px, 85vw)">
+    <n-drawer-content title="Menu" closable body-content-style="padding: 8px">
+      <n-menu
+        :options="menuOptions"
+        :value="$route.name"
+        @update:value="handleUpdateValue"
+      />
+    </n-drawer-content>
+  </n-drawer>
 </template>
 
 <script>
@@ -47,14 +60,14 @@ import { defineComponent, h, ref, onMounted } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import GeneralFooter from '@/components/GeneralFooter.vue';
 import {
-  NFlex,
+  NButton,
+  NDrawer,
+  NDrawerContent,
   NH1,
+  NIcon,
   NLayout,
   NLayoutSider,
   NMenu,
-  NIcon,
-  NSpace,
-  NSkeleton,
 } from 'naive-ui';
 import { useDictionaryStore } from '@/stores/dictionary';
 import { storeToRefs } from 'pinia';
@@ -68,7 +81,7 @@ import {
   Images,
 } from '@vicons/fa';
 import { SlideAdd16Regular } from '@vicons/fluent';
-import { CaretDownOutline } from '@vicons/ionicons5';
+import { MenuOutline } from '@vicons/ionicons5';
 import {
   CategoryRound,
   AdminPanelSettingsRound,
@@ -96,24 +109,23 @@ export default defineComponent({
 
     const productStore = useProductStore();
     const { getAllProducts } = productStore;
-    const { loadingProducts, rawProducts } = storeToRefs(productStore);
+    const { rawProducts } = storeToRefs(productStore);
 
     const informationStore = useInformationStore();
     const { initInformation } = informationStore;
-    const { loadingInformation, rawInformation } =
-      storeToRefs(informationStore);
+    const { rawInformation } = storeToRefs(informationStore);
 
     const categoryStore = useCategoryStore();
     const { initCategories } = categoryStore;
-    const { loadingCategories, rawCategories } = storeToRefs(categoryStore);
+    const { rawCategories } = storeToRefs(categoryStore);
 
     const slideStore = useSlideStore();
     const { initSlides } = slideStore;
-    const { loadingSlides, rawSlides } = storeToRefs(slideStore);
+    const { rawSlides } = storeToRefs(slideStore);
 
     const updateStore = useUpdateStore();
     const { initUpdates } = updateStore;
-    const { loadingUpdates, rawUpdates } = storeToRefs(updateStore);
+    const { rawUpdates } = storeToRefs(updateStore);
 
     const loadingStore = useLoadingStore();
     const { stopIsLoading } = loadingStore;
@@ -124,17 +136,18 @@ export default defineComponent({
 
     const couponStore = useCouponStore();
     const { initCoupons } = couponStore;
-    const { loadingCoupons, rawCoupons } = storeToRefs(couponStore);
+    const { rawCoupons } = storeToRefs(couponStore);
 
     const orderStore = useOrderStore();
     const { initOrders } = orderStore;
-    const { loadingOrders, rawOrders } = storeToRefs(orderStore);
+    const { rawOrders } = storeToRefs(orderStore);
 
     const imageStore = useImageStore();
     const { initImages } = imageStore;
-    const { loadingImages, images } = storeToRefs(imageStore);
+    const { images } = storeToRefs(imageStore);
 
-    const collapsed = ref(true);
+    const collapsed = ref(window.innerWidth < 1200);
+    const showMenu = ref(false);
 
     const menuOptions = [
       {
@@ -249,7 +262,8 @@ export default defineComponent({
       },
     ];
 
-    const handleUpdateValue = (key, _item) => {
+    const handleUpdateValue = (key) => {
+      showMenu.value = false;
       router.push({ name: key });
     };
 
@@ -272,44 +286,119 @@ export default defineComponent({
       menuOptions,
       handleUpdateValue,
       collapsed,
-      expandIcon() {
-        return h(NIcon, null, { default: () => h(CaretDownOutline) });
-      },
-      loadingImages,
-      loadingProducts,
-      loadingInformation,
-      loadingCategories,
-      loadingSlides,
-      loadingUpdates,
-      loadingCoupons,
-      loadingOrders,
+      showMenu,
     };
   },
   components: {
-    NFlex,
-    NH1,
     AdminPanelSettingsRound,
+    GeneralFooter,
     Icon,
+    MenuOutline,
+    NButton,
+    NDrawer,
+    NDrawerContent,
+    NH1,
     NLayout,
     NLayoutSider,
     NMenu,
-    NSpace,
-    CaretDownOutline,
-    GeneralFooter,
-    NSkeleton,
   },
 });
 </script>
 
 <style scoped>
-.admin__container {
-  padding: 60px;
+.admin {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 24px 32px;
 }
 
-.n-h1 {
-  margin-bottom: 0;
+.admin-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.admin-title {
   display: flex;
   align-items: center;
   gap: 10px;
+  margin: 0;
+  font-size: 26px;
+}
+
+.admin-menu-button {
+  display: none;
+}
+
+.admin-content {
+  min-height: 60vh;
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px 16px 24px;
+}
+
+/* Comum às telas do painel */
+.admin-content :deep(.ui-admin-sec-header) {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-height: 34px;
+  margin-bottom: 16px;
+}
+
+.admin-content :deep(.ui-admin-sec-header > .n-h2) {
+  margin: 0;
+  font-size: 20px;
+}
+
+.admin-content :deep(.admin-form) {
+  max-width: 900px;
+}
+
+.admin-content :deep(.admin-fields) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+
+.admin-content :deep(.admin-fieldset) {
+  min-width: 0;
+  margin: 8px 0 24px;
+  padding: 12px 16px 0;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 4px;
+}
+
+.admin-content :deep(.n-form-item .n-form-item-feedback-wrapper) {
+  min-height: 32px;
+  padding-bottom: 8px;
+}
+
+@media (max-width: 767px) {
+  .admin {
+    padding: 16px;
+  }
+
+  .admin-title {
+    font-size: 22px;
+  }
+
+  .admin-menu-button {
+    display: inline-flex;
+  }
+
+  .admin-sider {
+    display: none;
+  }
+
+  .admin-content {
+    padding: 0 0 16px;
+  }
+
+  .admin-content :deep(.admin-fields) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

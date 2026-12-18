@@ -1,24 +1,22 @@
 <template>
-  <n-data-table
-    ref="table"
+  <AdminTable
     :columns="columns"
     :data="data"
-    class="ui-shadow"
-    :key="`coupon-${data.length}`"
-    :pagination="pagination"
-  ></n-data-table>
+    @edit="$emit('edit', $event)"
+    @remove="$emit('remove', $event)"
+  />
 </template>
 
 <script>
-import { computed, defineComponent, h } from 'vue';
+import { computed, defineComponent } from 'vue';
 import { useDictionaryStore } from '@/stores/dictionary';
 import { storeToRefs } from 'pinia';
-import { NDataTable, NButton } from 'naive-ui';
+import AdminTable from './AdminTable.vue';
 import { useCouponStore } from '@/stores/coupon';
 
 export default defineComponent({
   emits: ['edit', 'remove'],
-  setup(_, { emit }) {
+  setup() {
     const couponStore = useCouponStore();
     const { rawCoupons } = storeToRefs(couponStore);
 
@@ -26,63 +24,19 @@ export default defineComponent({
     const { dictionary } = storeToRefs(dictionaryStore);
     const currentDictionary = dictionary.value.components.AdminCoupons;
 
-    const pagination = {
-      pageSize: 5,
-    };
-
     const columns = [
-      {
-        title: currentDictionary.thId,
-        key: 'id',
-      },
       {
         title: currentDictionary.thLabel,
         key: 'label',
+        width: 200,
         defaultSortOrder: 'ascend',
         sorter: 'default',
       },
       {
         title: currentDictionary.thDiscountPercentage,
         key: 'discount_percentage',
+        width: 160,
         sorter: 'default',
-      },
-      {
-        title: currentDictionary.thEdit,
-        key: 'edit',
-        render(row) {
-          return h(
-            NButton,
-            {
-              strong: true,
-              tertiary: true,
-              size: 'small',
-              type: 'info',
-              onClick: () => {
-                emit('edit', row);
-              },
-            },
-            { default: () => 'Editar' }
-          );
-        },
-      },
-      {
-        title: currentDictionary.thRemove,
-        key: 'remove',
-        render(row) {
-          return h(
-            NButton,
-            {
-              strong: true,
-              tertiary: true,
-              size: 'small',
-              type: 'error',
-              onClick: () => {
-                emit('remove', row);
-              },
-            },
-            { default: () => 'Excluir' }
-          );
-        },
       },
     ];
 
@@ -91,11 +45,10 @@ export default defineComponent({
     return {
       columns,
       data,
-      pagination,
     };
   },
   components: {
-    NDataTable,
+    AdminTable,
   },
 });
 </script>

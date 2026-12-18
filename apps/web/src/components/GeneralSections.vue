@@ -1,4 +1,19 @@
 <template>
+  <ul
+    v-if="benefits.length"
+    class="ui-benefits"
+    :aria-label="dictionary.benefitsLabel"
+  >
+    <li v-for="benefit in benefits" :key="benefit.key" class="ui-benefit">
+      <span class="ui-benefit__icon" aria-hidden="true">
+        <Icon :size="20"><component :is="benefit.icon" /></Icon>
+      </span>
+      <span class="ui-benefit__copy">
+        <strong>{{ benefit.title }}</strong>
+        <small>{{ benefit.text }}</small>
+      </span>
+    </li>
+  </ul>
   <n-flex
     v-if="loadingProducts"
     justify="center"
@@ -49,8 +64,16 @@
     v-if="information?.pageLayout?.content?.layoutType === 'all'"
   >
     <section>
-      <n-flex align="center" justify="space-between" row :wrap="true">
-        <n-h2>{{ dictionary.titleAllProducts }}</n-h2>
+      <n-flex align="end" justify="space-between" row :wrap="true">
+        <div class="ui-section-head">
+          <span class="ui-section-head__eyebrow">
+            {{ dictionary.eyebrowAllProducts }}
+          </span>
+          <n-h2>{{ dictionary.titleAllProducts }}</n-h2>
+          <p class="ui-section-head__text">
+            {{ dictionary.subtitleAllProducts }}
+          </p>
+        </div>
         <GeneralSort @change="handleOrder" />
       </n-flex>
       <n-grid
@@ -101,6 +124,9 @@
     </section>
   </div>
   <div v-else-if="hasError" class="ui-error" style="min-height: 70svh">
+    <Icon :size="40" color="#d03050">
+      <ErrorOutlineRound />
+    </Icon>
     <p v-text="dictionary.errorTitle"></p>
     <n-button @click="initAll()" :aria-label="`${dictionary.errorButton}`">
       {{ dictionary.errorButton }}
@@ -115,7 +141,6 @@ import { useProductStore } from '@/stores/product';
 import { useDictionaryStore } from '@/stores/dictionary';
 import { storeToRefs } from 'pinia';
 import {
-  NCard,
   NButton,
   NGrid,
   NGridItem,
@@ -123,6 +148,14 @@ import {
   NFlex,
   NSkeleton,
 } from 'naive-ui';
+import { Icon } from '@vicons/utils';
+import {
+  ErrorOutlineRound,
+  LocalShippingOutlined,
+  PixOutlined,
+  StarBorderRound,
+  StorefrontOutlined,
+} from '@vicons/material';
 import GeneralProduct from './GeneralProduct.vue';
 import GeneralFooter from './GeneralFooter.vue';
 import GeneralSort from './GeneralSort.vue';
@@ -143,6 +176,7 @@ export default defineComponent({
 
     const cartStore = useCartStore();
     const { initLastCart } = cartStore;
+    const { cart } = storeToRefs(cartStore);
 
     const loadingStore = useLoadingStore();
     const { stopIsLoading } = loadingStore;
@@ -206,7 +240,7 @@ export default defineComponent({
         if (isLoading.value) stopIsLoading();
       }
 
-      initLastCart();
+      if (!cart.value.length) initLastCart();
 
       await Promise.all([initSlides(), initUpdates()]);
     };
@@ -231,11 +265,25 @@ export default defineComponent({
       return value;
     });
 
+    // Só promete o que a loja oferece: retirada e entrega seguem a configuração.
+    const benefits = computed(() => {
+      if (!information.value) return [];
+      const d = dictionary.value.components.GeneralSections;
+      const delivery = information.value.delivery ?? {};
+      return [
+        { key: 'pix', icon: PixOutlined, title: d.benefitPixTitle, text: d.benefitPixText, show: true },
+        { key: 'withdrawal', icon: StorefrontOutlined, title: d.benefitWithdrawalTitle, text: d.benefitWithdrawalText, show: delivery.hasWithdrawal },
+        { key: 'shipping', icon: LocalShippingOutlined, title: d.benefitShippingTitle, text: d.benefitShippingText, show: delivery.hasShipping },
+        { key: 'rating', icon: StarBorderRound, title: d.benefitRatingTitle, text: d.benefitRatingText, show: true },
+      ].filter(({ show }) => show);
+    });
+
     onMounted(async () => {
       await initAll();
     });
 
     return {
+      benefits,
       currentCategories,
       handleOrder,
       handlePaginate,
@@ -252,8 +300,9 @@ export default defineComponent({
     };
   },
   components: {
+    Icon,
+    ErrorOutlineRound,
     GeneralPagination,
-    NCard,
     NGrid,
     NGridItem,
     GeneralProduct,
@@ -267,3 +316,101 @@ export default defineComponent({
   },
 });
 </script>
+
+<style scoped>
+/* Faixa de vantagens: costura o banner à vitrine, na mesma largura do banner. */
+.ui-benefits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  width: calc(100% - 30px);
+  max-width: 1200px;
+  margin: 14px auto 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--primary-color-transparent);
+  border-radius: 12px;
+  background:
+    linear-gradient(90deg, var(--primary-color-transparent), transparent 70%),
+    var(--primary-color-transparent);
+  overflow: hidden;
+}
+
+.ui-benefit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 18px;
+}
+
+.ui-benefit + .ui-benefit {
+  border-left: 1px dashed color-mix(in srgb, var(--primary-color) 35%, transparent);
+}
+
+.ui-benefit__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--primary-color);
+  color: #fff;
+}
+
+html[data-theme='dark'] .ui-benefit__icon {
+  color: #18181c;
+}
+
+.ui-benefit__copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.ui-benefit__copy strong {
+  font-size: 14px;
+}
+
+.ui-benefit__copy small {
+  font-size: 12.5px;
+  opacity: 0.7;
+}
+
+@media (max-width: 731px) {
+  .ui-benefits {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .ui-benefit {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .ui-benefit + .ui-benefit {
+    border-left: 0;
+  }
+
+  .ui-benefit:nth-child(even) {
+    border-left: 1px dashed color-mix(in srgb, var(--primary-color) 35%, transparent);
+  }
+
+  .ui-benefit:nth-child(n + 3) {
+    border-top: 1px dashed color-mix(in srgb, var(--primary-color) 35%, transparent);
+  }
+
+  .ui-benefit__icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .ui-benefit__copy strong {
+    font-size: 13px;
+  }
+
+  .ui-benefit__copy small {
+    font-size: 11.5px;
+  }
+}
+</style>

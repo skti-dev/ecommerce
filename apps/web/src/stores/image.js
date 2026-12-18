@@ -47,11 +47,12 @@ export const useImageStore = defineStore('imageState', () => {
             return;
           }
           if (hasError.value) hasError.value = false;
-          images.value = (data.files || []).map(({ name, size }) => ({
+          images.value = (data.files || []).map(({ name, size, protected: original }) => ({
             id: name,
             name,
             title: name,
             size,
+            protected: Boolean(original),
             sizeMb: `${(size / 1024).toFixed(1)} KB`,
           }));
         })
@@ -80,7 +81,10 @@ export const useImageStore = defineStore('imageState', () => {
     try {
       if (!filename) return error;
       const response = await deleteFile(filename);
-      if (!response.ok) return error;
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        return { ...error, message: body?.message || error.message };
+      }
 
       const updatedImages = images.value.filter(
         (img) => img.name !== filename

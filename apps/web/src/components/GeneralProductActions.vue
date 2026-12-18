@@ -8,6 +8,7 @@
       @click="addProduct()"
       :id="`${lsProductPrefix}${id}`"
       :aria-label="`${dictionary.addToCart}`"
+      :class="{ 'is-popping': isPopping }"
     >
       <Icon :size="16">
         <ShoppingBasketRound />
@@ -50,6 +51,7 @@ import { useCartStore } from '@/stores/cart';
 import { toast } from 'vue3-toastify';
 import { useProductStore } from '@/stores/product';
 import { useRouter } from 'vue-router';
+import { usePop } from '@/composables/usePop';
 
 export default defineComponent({
   props: {
@@ -89,7 +91,11 @@ export default defineComponent({
       return 0;
     });
 
+    const { isPopping, pop } = usePop();
+
     const addProduct = (sendToCheckout) => {
+      if (!sendToCheckout) pop();
+
       const handleSendToCheckout = (ignoreTimeout) => {
         if (showCart.value) toggleShowCart(false);
         if (showProductExpanded.value) toggleShowProductExpanded(false);
@@ -157,6 +163,7 @@ export default defineComponent({
       dictionary: currentDictionary,
       lsProductPrefix,
       addProduct,
+      isPopping,
     };
   },
   components: {

@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import { defineStore } from 'pinia';
 import { API_URL } from '@/constants/variables';
+import { withApiMessage } from '@/constants/apiError';
 import { addCurrencyMask } from '@/constants/utils';
 
 export const useOrderStore = defineStore('orderState', () => {
@@ -62,7 +63,7 @@ export const useOrderStore = defineStore('orderState', () => {
     if (!order.delivery_status_display) {
       switch (order.deliveryStatus) {
         case 'pending':
-          order.delivery_status_display = order.userGoGetIt
+          order.delivery_status_display = order.costumer?.userGoGetIt
             ? 'Aguardando retirada'
             : 'Pendente de envio';
           break;
@@ -274,13 +275,11 @@ export const useOrderStore = defineStore('orderState', () => {
     isRequestOngoing.value = true;
 
     try {
-      if (!costumerCpf || !orderNumber) throw error;
+      if (!costumerCpf || !orderNumber) return error;
       const response = await postCpf('verify', orderNumber, costumerCpf);
 
+      if (!response.ok) return withApiMessage(response, error);
       const data = await response.json();
-      if (!response.ok) {
-        throw error;
-      }
 
       return {
         message: 'Cliente confirmado',
@@ -289,7 +288,10 @@ export const useOrderStore = defineStore('orderState', () => {
       };
     } catch (err) {
       console.error('Error fetchVerifyOrderNumberByCpf: ', err);
-      return error;
+      return {
+        message: 'Não foi possível conferir agora. Tente de novo',
+        status: false,
+      };
     } finally {
       isRequestOngoing.value = false;
     }

@@ -1,115 +1,32 @@
 <template>
-  <ul class="ui-nav-buttons">
-    <li
-      class="ui-link"
-      v-tippy="dictionary.whatsappTitle"
-      v-if="shownInformation.socialMedias?.whatsapp"
-    >
-      <Icon
-        :size="20"
-        class="ui-link-icon"
-        @click="openWindow(shownInformation.socialMedias.whatsapp)"
+  <ul class="ui-nav-buttons ui-social" v-if="links.length">
+    <li v-for="link in links" :key="link.key">
+      <a
+        class="ui-icon-button"
+        target="_blank"
+        rel="noopener noreferrer"
+        :href="link.url"
+        :aria-label="link.title"
+        v-tippy="link.title"
       >
-        <Whatsapp />
-      </Icon>
-    </li>
-    <li
-      class="ui-link"
-      v-tippy="dictionary.facebookTitle"
-      v-if="shownInformation.socialMedias?.facebook"
-    >
-      <Icon
-        :size="20"
-        class="ui-link-icon"
-        @click="openWindow(shownInformation.socialMedias.facebook)"
-      >
-        <FacebookF />
-      </Icon>
-    </li>
-    <li
-      class="ui-link"
-      v-tippy="dictionary.instagramTitle"
-      v-if="shownInformation.socialMedias?.instagram"
-    >
-      <Icon
-        :size="20"
-        class="ui-link-icon"
-        @click="openWindow(shownInformation.socialMedias.instagram)"
-      >
-        <Instagram />
-      </Icon>
-    </li>
-    <li
-      class="ui-link"
-      v-tippy="dictionary.youtubeTitle"
-      v-if="shownInformation.socialMedias?.youtube"
-    >
-      <Icon
-        :size="20"
-        class="ui-link-icon"
-        @click="openWindow(shownInformation.socialMedias.youtube)"
-      >
-        <Youtube />
-      </Icon>
-    </li>
-    <li
-      class="ui-link"
-      v-tippy="dictionary.linkedInTitle"
-      v-if="shownInformation.socialMedias?.linkedin"
-    >
-      <Icon
-        :size="20"
-        class="ui-link-icon"
-        @click="openWindow(shownInformation.socialMedias.linkedin)"
-      >
-        <Linkedin />
-      </Icon>
-    </li>
-    <li
-      class="ui-link"
-      v-tippy="dictionary.tiktokTitle"
-      v-if="shownInformation.socialMedias?.tiktok"
-    >
-      <Icon
-        :size="20"
-        class="ui-link-icon"
-        @click="openWindow(shownInformation.socialMedias.tiktok)"
-      >
-        <Tiktok />
-      </Icon>
-    </li>
-    <li
-      class="ui-link"
-      v-tippy="dictionary.xTitle"
-      v-if="shownInformation.socialMedias?.twitter"
-    >
-      <span
-        class="ui-link-icon"
-        @click="openWindow(shownInformation.socialMedias.twitter)"
-      >
+        <Icon v-if="link.icon" :size="20">
+          <component :is="link.icon" />
+        </Icon>
         <svg
-          xmlns:svg="http://www.w3.org/2000/svg"
+          v-else
           xmlns="http://www.w3.org/2000/svg"
-          xmlns:xlink="http://www.w3.org/1999/xlink"
-          version="1.1"
-          id="svg5"
-          x="0px"
-          y="0px"
-          viewBox="0 0 1668.56 1221.19"
-          style="enable-background: new 0 0 1668.56 1221.19"
-          xml:space="preserve"
-          width="30px"
-          height="30px"
-          :fill="`${colors.light.primary}`"
+          viewBox="230 130 1120 970"
+          width="18"
+          height="18"
+          fill="currentColor"
+          aria-hidden="true"
         >
-          <g id="layer1" transform="translate(52.390088,-25.058597)">
-            <path
-              id="path1009"
-              d="M283.94,167.31l386.39,516.64L281.5,1104h87.51l340.42-367.76L984.48,1104h297.8L874.15,558.3l361.92-390.99   h-87.51l-313.51,338.7l-253.31-338.7H283.94z M412.63,231.77h136.81l604.13,807.76h-136.81L412.63,231.77z"
-            />
-          </g>
+          <path
+            transform="translate(52.390088,-25.058597)"
+            d="M283.94,167.31l386.39,516.64L281.5,1104h87.51l340.42-367.76L984.48,1104h297.8L874.15,558.3l361.92-390.99   h-87.51l-313.51,338.7l-253.31-338.7H283.94z M412.63,231.77h136.81l604.13,807.76h-136.81L412.63,231.77z"
+          />
         </svg>
-      </span>
+      </a>
     </li>
   </ul>
 </template>
@@ -128,44 +45,37 @@ import { Icon } from '@vicons/utils';
 import { useDictionaryStore } from '@/stores/dictionary';
 import { storeToRefs } from 'pinia';
 import { useInformationStore } from '@/stores/information';
-import { useThemeStore } from '@/stores/theme';
 
 export default defineComponent({
   setup() {
     const dictionaryStore = useDictionaryStore();
     const { dictionary } = storeToRefs(dictionaryStore);
+    const titles = dictionary.value.components.GeneralHeaderInfos;
 
     const informationStore = useInformationStore();
     const { information } = storeToRefs(informationStore);
 
-    const themeStore = useThemeStore();
-    const { colors } = themeStore;
+    const networks = [
+      { key: 'whatsapp', title: titles.whatsappTitle, icon: Whatsapp },
+      { key: 'facebook', title: titles.facebookTitle, icon: FacebookF },
+      { key: 'instagram', title: titles.instagramTitle, icon: Instagram },
+      { key: 'youtube', title: titles.youtubeTitle, icon: Youtube },
+      { key: 'linkedin', title: titles.linkedInTitle, icon: Linkedin },
+      { key: 'tiktok', title: titles.tiktokTitle, icon: Tiktok },
+      { key: 'twitter', title: titles.xTitle },
+    ];
 
-    const openWindow = (url) => {
-      window.open(url, '_blank');
-    };
+    const links = computed(() =>
+      networks
+        .map((item) => ({
+          ...item,
+          url: information.value?.socialMedias?.[item.key],
+        }))
+        .filter(({ url }) => url)
+    );
 
-    const shownInformation = computed(() => {
-      return {
-        ...information.value,
-      };
-    });
-
-    return {
-      openWindow,
-      dictionary: dictionary.value.components.GeneralHeaderInfos,
-      shownInformation,
-      colors,
-    };
+    return { links };
   },
-  components: {
-    FacebookF,
-    Instagram,
-    Youtube,
-    Linkedin,
-    Tiktok,
-    Whatsapp,
-    Icon,
-  },
+  components: { Icon },
 });
 </script>

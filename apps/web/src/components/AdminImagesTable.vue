@@ -1,23 +1,25 @@
 <template>
-  <n-data-table
-    ref="table"
+  <AdminTable
     :columns="columns"
     :data="data"
-    :pagination="pagination"
-    class="ui-shadow"
-  ></n-data-table>
+    :actions="['remove']"
+    :disabled-reason="disabledReason"
+    name-key="name"
+    @remove="$emit('remove', $event)"
+  />
 </template>
 
 <script>
 import { computed, defineComponent, h } from 'vue';
 import { useDictionaryStore } from '@/stores/dictionary';
 import { storeToRefs } from 'pinia';
-import { NDataTable, NButton } from 'naive-ui';
+import { useFileUpload } from '@/composables/useFileUpload';
+import AdminTable from './AdminTable.vue';
 import { useImageStore } from '@/stores/image';
 
 export default defineComponent({
-  emits: ['edit', 'remove'],
-  setup(_, { emit }) {
+  emits: ['remove'],
+  setup() {
     const imageStore = useImageStore();
     const { images } = storeToRefs(imageStore);
 
@@ -25,56 +27,61 @@ export default defineComponent({
     const { dictionary } = storeToRefs(dictionaryStore);
     const currentDictionary = dictionary.value.components.AdminImages;
 
-    const pagination = {
-      pageSize: 5,
-    };
+    const { getUrl } = useFileUpload();
 
     const columns = [
       {
-        title: currentDictionary.thId,
-        key: 'id',
+        title: 'Imagem',
+        key: 'thumb',
+        width: 84,
+        render: (row) =>
+          row.name
+            ? h('img', {
+                class: 'admin-thumb',
+                src: getUrl(row.name),
+                alt: '',
+                loading: 'lazy',
+              })
+            : h('span', { class: 'admin-thumb' }),
       },
       {
         title: currentDictionary.thImageName,
         key: 'name',
+        width: 320,
+        render: (row) =>
+          row.protected
+            ? [
+                row.name,
+                h(
+                  'span',
+                  { class: 'admin-badge', title: currentDictionary.originalHint },
+                  currentDictionary.originalBadge
+                ),
+              ]
+            : row.name,
       },
       {
         title: currentDictionary.thImageSize,
         key: 'sizeMb',
+        width: 170,
         defaultSortOrder: 'ascend',
         sorter: (row1, row2) => row1.size - row2.size,
-      },
-      {
-        title: currentDictionary.thRemove,
-        key: 'remove',
-        render(row) {
-          return h(
-            NButton,
-            {
-              strong: true,
-              tertiary: true,
-              size: 'small',
-              type: 'error',
-              onClick: () => {
-                emit('remove', row);
-              },
-            },
-            { default: () => 'Excluir' }
-          );
-        },
       },
     ];
 
     const data = computed(() => images.value);
 
+    const disabledReason = (action, row) =>
+      action === 'remove' && row.protected ? currentDictionary.originalHint : null;
+
     return {
       columns,
       data,
-      pagination,
+      disabledReason,
     };
   },
   components: {
-    NDataTable,
+    AdminTable,
   },
 });
 </script>

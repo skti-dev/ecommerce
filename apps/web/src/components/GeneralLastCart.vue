@@ -1,6 +1,13 @@
 <template>
   <div class="ui-blocker fade-in"></div>
-  <div class="ui-cart slide-in">
+  <div
+    ref="drawerRef"
+    class="ui-cart ui-drawer slide-in"
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    :aria-label="dictionary.title"
+  >
     <h2 class="ui-cart-title" v-text="dictionary.title"></h2>
     <div class="ui-cart-content flex-start">
       <GeneralSmallProduct :items="lastCart" />
@@ -31,12 +38,13 @@
 </template>
 
 <script>
-import { defineComponent, onMounted, onUnmounted } from 'vue';
+import { defineComponent } from 'vue';
 import { NButton } from 'naive-ui';
 import { useThemeStore } from '@/stores/theme';
 import { storeToRefs } from 'pinia';
 import { useDictionaryStore } from '@/stores/dictionary';
 import { useCartStore } from '@/stores/cart';
+import { useDrawer } from '@/composables/useDrawer';
 import GeneralSmallProduct from './GeneralSmallProduct.vue';
 
 export default defineComponent({
@@ -52,15 +60,10 @@ export default defineComponent({
     const { handleLastCartConfirm, handleLastCartExit } = cartStore;
     const { lastCart } = storeToRefs(cartStore);
 
-    onMounted(() => {
-      document.body.style.overflow = 'hidden';
-    });
-
-    onUnmounted(() => {
-      document.body.style.overflow = 'auto';
-    });
+    const { drawerRef } = useDrawer();
 
     return {
+      drawerRef,
       themes,
       theme,
       dictionary: dictionary.value.components.GeneralLastCart,

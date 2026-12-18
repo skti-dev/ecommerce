@@ -31,6 +31,37 @@ const r2 = {
   publicUrl: env.R2_PUBLIC_URL?.replace(/\/$/, ''),
 };
 
+// Modo demonstração: só com DEMO_MODE=true, nunca por padrão.
+const demo = () => {
+  const time = env.DEMO_RESET_TIME || '03:00';
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))
+    throw new Error('DEMO_RESET_TIME deve estar no formato HH:MM');
+  const timeZone = env.DEMO_TIMEZONE || 'America/Sao_Paulo';
+  new Intl.DateTimeFormat('pt-BR', { timeZone }); // fuso inválido falha aqui
+  const email = (env.DEMO_ADMIN_EMAIL || 'visitante@example.com').toLowerCase();
+  if (email === (env.ADMIN_EMAIL || 'admin@example.com').toLowerCase())
+    throw new Error('DEMO_ADMIN_EMAIL precisa ser diferente de ADMIN_EMAIL');
+  return {
+    email,
+    password: env.DEMO_ADMIN_PASSWORD || 'demonstracao',
+    time,
+    timeZone,
+    maxImages: Number(env.DEMO_MAX_IMAGES) || 30,
+  };
+};
+
+// E-mails de pedido: Resend com RESEND_API_KEY; sem ela, Ethereal (caixa de
+// teste falsa) fora de produção. Na demonstração qualquer visitante digita o
+// e-mail do pedido, e nos testes não há rede: nesses casos, nada é enviado.
+const mail = () => {
+  if (env.DEMO_MODE === 'true' || env.NODE_ENV === 'test') return null;
+  const from = env.MAIL_FROM || 'Folha & Fio <onboarding@resend.dev>';
+  if (env.RESEND_API_KEY)
+    return { provider: 'resend', apiKey: env.RESEND_API_KEY, from };
+  if (isProd) return null;
+  return { provider: 'ethereal', from: env.MAIL_FROM || 'Folha & Fio <loja@example.com>' };
+};
+
 export const config = {
   // PORT é definido pela hospedagem; em dev ele costuma ser a porta do front.
   port: Number(isProd ? env.PORT : env.API_PORT) || 8005,
@@ -43,10 +74,10 @@ export const config = {
   pix: {
     simulated: env.PIX_SIMULATED ? env.PIX_SIMULATED === 'true' : !isProd,
     key: env.PIX_KEY || 'loja@example.com',
-    name: env.PIX_NAME || 'Loja Teste',
+    name: env.PIX_NAME || 'Folha & Fio',
     city: env.PIX_CITY || 'Sao Paulo',
   },
-  mail: env.GMAIL_USER &&
-    env.GMAIL_PASS && { user: env.GMAIL_USER, pass: env.GMAIL_PASS },
+  mail: mail(),
   r2: Object.values(r2).every(Boolean) ? r2 : null,
+  demo: env.DEMO_MODE === 'true' ? demo() : null,
 };

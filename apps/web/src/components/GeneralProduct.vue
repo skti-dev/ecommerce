@@ -1,6 +1,6 @@
 <template>
-  <n-grid-item :title="title">
-    <n-card>
+  <n-grid-item :title="title" style="height: 100%">
+    <n-card class="ui-product-card">
       <template #cover>
         <img
           v-if="image"
@@ -8,12 +8,22 @@
           :alt="title"
           :title="''"
           v-tippy="dictionary.imageTitle"
+          role="button"
+          tabindex="0"
+          :aria-label="`Ver detalhes: ${title}`"
           @click="handleOpenProductExpanded()"
+          @keydown.enter="handleOpenProductExpanded()"
+          @keydown.space.prevent="handleOpenProductExpanded()"
         />
         <div
           v-else
           class="ui-card-no-image"
+          role="button"
+          tabindex="0"
+          :aria-label="`Ver detalhes: ${title}`"
           @click="handleOpenProductExpanded()"
+          @keydown.enter="handleOpenProductExpanded()"
+          @keydown.space.prevent="handleOpenProductExpanded()"
         >
           <Icon :size="60">
             <HideImageOutlined />

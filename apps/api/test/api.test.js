@@ -17,7 +17,7 @@ Object.assign(process.env, {
 const { connect, disconnect } = await import('../src/db.js');
 const { createApp } = await import('../src/app.js');
 const { seedIfEmpty } = await import('../src/seed-data.js');
-const { Order, Product } = await import('../src/models.js');
+const { Image, Order, Product } = await import('../src/models.js');
 const { crc16 } = await import('../src/lib/pix.js');
 const { layout } = await import('../src/lib/mail.js');
 
@@ -155,6 +155,22 @@ test('estoque não fica negativo em compras simultâneas e volta no cancelamento
   assert.equal((await bySlug('vaso-com-planta')).stock, vaso.stock);
 });
 
+test('painel muda o status do pedido, só com login e valores válidos', async () => {
+  const fone = await bySlug('fone-sem-fio');
+  const created = await call('POST', '/orders', order([{ id: fone.id, quantity: 1 }]));
+  const { id } = await Order.findOne({ orderNumber: created.json.orderNumber });
+  const shipped = {
+    paymentStatus: 'approved', deliveryStatus: 'transit', orderStatus: 'ready',
+  };
+  assert.equal((await call('PUT', `/orders/${id}`, shipped)).status, 401);
+  const bad = { ...shipped, deliveryStatus: 'perdido' };
+  assert.equal((await asAdmin('PUT', `/orders/${id}`, bad)).status, 400);
+  const res = await asAdmin('PUT', `/orders/${id}`, shipped);
+  assert.equal(res.status, 200);
+  assert.equal(res.json.deliveryStatus, 'transit');
+  assert.equal((await Order.findById(id)).orderStatus, 'ready');
+});
+
 test('pedido inválido não mexe no estoque', async () => {
   const fone = await bySlug('fone-sem-fio');
   const cart = [{ id: fone.id, quantity: 1 }];
@@ -209,6 +225,18 @@ test('upload confere o conteúdo, não o nome', async () => {
   assert.equal((await fetch(url)).status, 404);
 });
 
+test('imagens originais da loja não podem ser excluídas', async () => {
+  const { json } = await asAdmin('GET', '/images');
+  const original = json.files.find(({ name }) => name === 'banner.jpg');
+  assert.equal(original?.protected, true);
+  const res = await asAdmin('DELETE', '/images/delete/banner.jpg');
+  assert.equal(res.status, 403);
+  assert.match(res.json.message, /original/);
+  assert.ok(await Image.exists({ name: 'banner.jpg' }));
+  const url = base.replace('/api', '/uploads/banner.jpg');
+  assert.equal((await fetch(url)).status, 200);
+});
+
 test('nome do cliente é escapado no e-mail', () => {
   const html = layout(
     { costumer: { name: '<a href=x>oi</a>' }, orderNumber: '1' }, '', 'success'
@@ -221,4 +249,22 @@ test('login é bloqueado depois de muitas tentativas', async () => {
   for (let i = 0; i < 12; i++)
     codes.push((await call('POST', '/login/auth', { email: 'a', password: 'b' })).status);
   assert.equal(codes.at(-1), 429);
+});
+
+test('WhatsApp é opcional no pedido, mas se vier precisa ser válido', async () => {
+  const { _id } = await bySlug('notebook-14-polegadas');
+  const cart = [{ id: String(_id), quantity: 1 }];
+  const without = order(cart);
+  without.costumer = { ...without.costumer, phone: '' };
+  assert.equal((await call('POST', '/orders', without)).status, 201);
+  delete without.costumer.phone;
+  assert.equal((await call('POST', '/orders', without)).status, 201);
+  without.costumer.phone = '119';
+  assert.equal((await call('POST', '/orders', without)).status, 400);
+});
+
+test('loja de teste lista os cupons para o checkout', async () => {
+  const { json } = await call('GET', '/coupons/available');
+  assert.ok(Array.isArray(json) && json.length > 0);
+  assert.deepEqual(Object.keys(json[0]).sort(), ['discount_percentage', 'label']);
 });

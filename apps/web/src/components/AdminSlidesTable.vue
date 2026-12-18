@@ -1,24 +1,23 @@
 <template>
-  <n-data-table
-    ref="table"
+  <AdminTable
     :columns="columns"
     :data="data"
-    class="ui-shadow"
-    :key="`slide-${data.length}`"
-    :pagination="pagination"
-  ></n-data-table>
+    @edit="$emit('edit', $event)"
+    @remove="$emit('remove', $event)"
+  />
 </template>
 
 <script>
 import { computed, defineComponent, h } from 'vue';
 import { useDictionaryStore } from '@/stores/dictionary';
 import { storeToRefs } from 'pinia';
-import { NDataTable, NButton } from 'naive-ui';
+import { useFileUpload } from '@/composables/useFileUpload';
+import AdminTable from './AdminTable.vue';
 import { useSlideStore } from '@/stores/slide';
 
 export default defineComponent({
   emits: ['edit', 'remove'],
-  setup(_, { emit }) {
+  setup() {
     const slideStore = useSlideStore();
     const { rawSlides } = storeToRefs(slideStore);
 
@@ -26,63 +25,46 @@ export default defineComponent({
     const { dictionary } = storeToRefs(dictionaryStore);
     const currentDictionary = dictionary.value.components.AdminSlides;
 
-    const pagination = {
-      pageSize: 5,
-    };
+    const { getUrl } = useFileUpload();
 
     const columns = [
       {
-        title: currentDictionary.thId,
-        key: 'id',
+        title: 'Imagem',
+        key: 'thumb',
+        width: 112,
+        render: (row) =>
+          row.image
+            ? h('img', {
+                class: 'admin-thumb wide',
+                src: getUrl(row.image),
+                alt: '',
+                loading: 'lazy',
+              })
+            : h('span', { class: 'admin-thumb wide' }),
       },
       {
         title: currentDictionary.thLabel,
         key: 'label',
+        width: 200,
         defaultSortOrder: 'ascend',
         sorter: 'default',
       },
       {
         title: currentDictionary.thBackgroundColor,
         key: 'backgroundColor',
+        width: 170,
         sorter: 'default',
-      },
-      {
-        title: currentDictionary.thEdit,
-        key: 'edit',
-        render(row) {
-          return h(
-            NButton,
-            {
-              strong: true,
-              tertiary: true,
-              size: 'small',
-              type: 'info',
-              onClick: () => {
-                emit('edit', row);
-              },
-            },
-            { default: () => 'Editar' }
-          );
-        },
-      },
-      {
-        title: currentDictionary.thRemove,
-        key: 'remove',
-        render(row) {
-          return h(
-            NButton,
-            {
-              strong: true,
-              tertiary: true,
-              size: 'small',
-              type: 'error',
-              onClick: () => {
-                emit('remove', row);
-              },
-            },
-            { default: () => 'Excluir' }
-          );
-        },
+        render: (row) =>
+          row.backgroundColor
+            ? h('span', { class: 'admin-swatch' }, [
+                h('span', {
+                  class: 'admin-swatch-color',
+                  style: { backgroundColor: row.backgroundColor },
+                  'aria-hidden': 'true',
+                }),
+                row.backgroundColor,
+              ])
+            : '—',
       },
     ];
 
@@ -91,11 +73,10 @@ export default defineComponent({
     return {
       columns,
       data,
-      pagination,
     };
   },
   components: {
-    NDataTable,
+    AdminTable,
   },
 });
 </script>

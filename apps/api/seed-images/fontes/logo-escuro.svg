@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 212 48" width="212" height="48">
+  <title>Folha &amp; Fio</title>
+  <!-- Folha cujo talo vira um fio com um plugue -->
+  <path d="M9 31C9 16.5 20 6.5 39 6C39.5 23.5 29.5 34 14.5 34.5C12 34.6 10 33.5 9 31Z" fill="#63E2B7"/>
+  <path d="M14 30.5C20 24 26.5 18 34 11.5" fill="none" stroke="#1E2522" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M11.5 33C8 37 7.5 42 13 42H23" fill="none" stroke="#63E2B7" stroke-width="2.6" stroke-linecap="round"/>
+  <rect x="23" y="39" width="7" height="6" rx="1.6" fill="#63E2B7"/>
+  <path d="M30 40.6H33M30 43.4H33" stroke="#63E2B7" stroke-width="1.6" stroke-linecap="round"/>
+  <text x="50" y="32.5" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="25" font-weight="600" letter-spacing="-0.3" fill="#F2F5F3">Folha <tspan fill="#63E2B7">&amp;</tspan> Fio</text>
+</svg>

@@ -93,21 +93,14 @@ export default defineComponent({
     const currentDictionary = dictionary.value.components.AdminProducts;
 
     const productStore = useProductStore();
-    const { addProduct, removeProduct, editProduct } = productStore;
+    const { addProduct, removeProduct, editProduct, getAllProducts } =
+      productStore;
     const { loadingProducts, isRequestOngoing } = storeToRefs(productStore);
 
     const showAddProduct = ref(false);
     const showDeleteProduct = ref(false);
 
-    const emptyProduct = {
-      description: '',
-      product_name: '',
-      product_category: '',
-      price: '',
-      stock: '',
-      is_active: true,
-      discount_percentage: '',
-    };
+    const emptyProduct = {};
     const currentProduct = ref(emptyProduct);
 
     const resetCurrentProduct = () => {
@@ -119,7 +112,7 @@ export default defineComponent({
       showAddProduct.value = true;
     };
 
-    const fetchEvent = async (fc, params, isRemove) => {
+    const fetchEvent = async (fc, params, { isRemove, onRefused } = {}) => {
       const { message, status, stopped } = await fc(params);
       if (stopped) return;
 
@@ -134,41 +127,35 @@ export default defineComponent({
           showDeleteProduct.value = false;
         }
 
+        // A store recarrega só a vitrine (10 ativos); aqui a lista é completa.
+        await getAllProducts();
         return;
       }
 
+      if (onRefused?.(message)) return;
       toast.error(message, {
         closeOnClick: true,
       });
     };
 
-    const saveProductEvent = async (product) => {
+    const saveProductEvent = async (product, onRefused) => {
       const fc = !product.id ? addProduct : editProduct;
-      await fetchEvent(fc, product);
+      await fetchEvent(fc, product, { onRefused });
     };
 
     const editProductEvent = (product) => {
-      currentProduct.value = {
-        ...product,
-        stock: `${product.stock}`,
-        price: `${product.price}`,
-        discount_percentage: `${product.discount_percentage}`,
-      };
+      currentProduct.value = { ...product };
       showAddProduct.value = true;
     };
 
     const removeProductEvent = (product) => {
-      currentProduct.value = {
-        ...product,
-        price: `${product.price}`,
-        discount_percentage: `${product.discount_percentage}`,
-      };
+      currentProduct.value = { ...product, price: `${product.price}` };
       showDeleteProduct.value = true;
     };
 
     const handleConfirmRemove = () => {
       if (!currentProduct.value.id) return;
-      fetchEvent(removeProduct, currentProduct.value, true);
+      fetchEvent(removeProduct, currentProduct.value, { isRemove: true });
     };
 
     return {

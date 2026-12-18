@@ -1,5 +1,10 @@
 <template>
-  <n-flex align="center" justify="center" style="margin-top: 10px">
+  <n-flex
+    v-if="pageCount > 1"
+    align="center"
+    justify="center"
+    style="margin-top: 20px"
+  >
     <n-pagination v-model:page="currentPage" :page-count="pageCount" />
   </n-flex>
 </template>

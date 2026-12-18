@@ -16,6 +16,7 @@
           :id="product.id"
           :title="product.product_name || product.title"
           :image="product.images?.[0] || ''"
+          :allImages="product.images"
           :price="product.price"
           :discount_percentage="product.discount_percentage"
           :description="product.description"
@@ -28,75 +29,63 @@
         />
       </n-grid-item>
     </n-grid>
-    <p v-else v-text="dictionary.emptyWishlist"></p>
-    <n-button-group size="large" class="ui-wishlist-buttons">
-      <template v-if="wishlistItems.length">
-        <Transition name="fade">
-          <div
-            class="ui-popup-confirm"
-            v-if="showConfirmDelete"
-            v-click-away="onClickAway"
-          >
-            <n-button
-              secondary
-              type="error"
-              @click="deleteAll()"
-              :aria-label="`${dictionary.confirmDelete}`"
-            >
+    <div v-else class="ui-empty">
+      <Icon :size="48">
+        <Heart />
+      </Icon>
+      <p v-text="dictionary.emptyWishlist"></p>
+      <n-button type="success" size="large" @click="$router.push('/')">
+        <template #icon>
+          <Icon>
+            <Bag />
+          </Icon>
+        </template>
+        {{ dictionary.previousStepTitle }}
+      </n-button>
+    </div>
+    <div v-if="wishlistItems.length" class="ui-wishlist-buttons">
+      <Transition name="fade">
+        <div
+          class="ui-popup-confirm"
+          v-if="showConfirmDelete"
+          v-click-away="onClickAway"
+        >
+          <n-button secondary type="error" @click="deleteAll()">
+            <template #icon>
               <Icon>
-                <TrashAlt :size="18" />
+                <TrashAlt />
               </Icon>
-              {{ dictionary.confirmDelete }}
-            </n-button>
-            <n-button
-              secondary
-              @click="closeConfirmDelete()"
-              :aria-label="`${dictionary.cancelDelete}`"
-            >
-              <Icon>
-                <Add :size="18" />
-              </Icon>
-              {{ dictionary.cancelDelete }}
-            </n-button>
-          </div>
-        </Transition>
-        <n-button
-          secondary
-          type="warning"
-          v-tippy="dictionary.removeAllButton"
-          :aria-label="`${dictionary.removeAllButton}`"
-          @click="openConfirmDelete()"
-        >
+            </template>
+            {{ dictionary.confirmDelete }}
+          </n-button>
+          <n-button secondary @click="closeConfirmDelete()">
+            {{ dictionary.cancelDelete }}
+          </n-button>
+        </div>
+      </Transition>
+      <n-button
+        secondary
+        size="large"
+        type="error"
+        v-tippy="dictionary.removeAllButton"
+        :aria-label="`${dictionary.removeAllButton}`"
+        @click="openConfirmDelete()"
+      >
+        <template #icon>
           <Icon>
-            <TrashAlt :size="16" />
+            <TrashAlt />
           </Icon>
-        </n-button>
-        <n-button
-          primary
-          type="success"
-          @click="addAllToCart()"
-          :aria-label="`${dictionary.addAllButton}`"
-        >
+        </template>
+      </n-button>
+      <n-button type="success" size="large" @click="addAllToCart()">
+        <template #icon>
           <Icon>
-            <ShoppingBasketRound :size="16" />
+            <ShoppingBasketRound />
           </Icon>
-          {{ dictionary.addAllButton }}
-        </n-button>
-      </template>
-
-      <router-link to="/" v-else aria-label="Começar as compras!">
-        <n-button
-          primary
-          type="success"
-          :aria-label="`${dictionary.previousStepTitle}`"
-        >
-          <Icon>
-            <Bag :size="20" />
-          </Icon>
-          {{ dictionary.previousStepTitle }}
-        </n-button>
-      </router-link>
-    </n-button-group>
+        </template>
+        {{ dictionary.addAllButton }}
+      </n-button>
+    </div>
   </section>
   <GeneralFooter :hasCategories="true" />
 </template>
@@ -118,11 +107,11 @@ import { defineComponent, ref, onMounted } from 'vue';
 import { useProductStore } from '@/stores/product';
 import { storeToRefs } from 'pinia';
 import { useDictionaryStore } from '@/stores/dictionary';
-import { NGrid, NGridItem, NButton, NButtonGroup } from 'naive-ui';
+import { NGrid, NGridItem, NButton } from 'naive-ui';
 import { Icon } from '@vicons/utils';
-import { TrashAlt } from '@vicons/fa';
+import { Heart, TrashAlt } from '@vicons/fa';
 import { ShoppingBasketRound } from '@vicons/material';
-import { Bag, Add } from '@vicons/ionicons5';
+import { Bag } from '@vicons/ionicons5';
 import GeneralProduct from './GeneralProduct.vue';
 import GeneralFooter from './GeneralFooter.vue';
 import { toast } from 'vue3-toastify';
@@ -175,16 +164,14 @@ export default defineComponent({
     };
 
     const closeConfirmDelete = () => {
-      if (firstClickAway.value) {
-        firstClickAway.value = false;
-        return;
-      }
-
+      firstClickAway.value = false;
       showConfirmDelete.value = false;
     };
 
+    // O clique que abre a confirmação também chega aqui; ele não pode fechá-la.
     const onClickAway = () => {
-      closeConfirmDelete();
+      if (firstClickAway.value) firstClickAway.value = false;
+      else closeConfirmDelete();
     };
 
     const deleteAll = () => {
@@ -194,6 +181,7 @@ export default defineComponent({
       });
 
       wishlistItems.value = [];
+      closeConfirmDelete();
     };
 
     const addAlready = ref(false);
@@ -287,13 +275,12 @@ export default defineComponent({
     NGridItem,
     GeneralFooter,
     GeneralProduct,
-    NButtonGroup,
     NButton,
     Icon,
     TrashAlt,
+    Heart,
     ShoppingBasketRound,
     Bag,
-    Add,
   },
 });
 </script>

@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import { defineStore } from 'pinia';
 import { API_URL } from '@/constants/variables';
+import { withApiMessage } from '@/constants/apiError';
 import { addIdOnProducts, formatNameToUrl } from '@/constants/utils';
 
 export const useCategoryStore = defineStore('categoryState', () => {
@@ -183,7 +184,7 @@ export const useCategoryStore = defineStore('categoryState', () => {
       });
 
       if (!response.ok) {
-        throw new Error('Network response was not ok');
+        return await withApiMessage(response, error);
       }
 
       if (response.status !== 200) {
@@ -228,7 +229,7 @@ export const useCategoryStore = defineStore('categoryState', () => {
       });
 
       if (!response.ok) {
-        throw new Error('Network response was not ok');
+        return await withApiMessage(response, error);
       }
 
       if (response.status !== 200) {
@@ -273,7 +274,7 @@ export const useCategoryStore = defineStore('categoryState', () => {
       });
 
       if (!response.ok) {
-        throw new Error('Network response was not ok');
+        return await withApiMessage(response, error);
       }
 
       if (response.status !== 200) {

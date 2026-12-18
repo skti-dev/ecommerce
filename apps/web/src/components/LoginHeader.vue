@@ -2,6 +2,7 @@
   <n-flex vertical :size="[0, 0]">
     <GeneralHeaderInfos :hideSlider="true" />
     <n-layout-header
+      class="ui-store-header"
       :style="
         theme === themes.light
           ? `background-color: ${colors.light.primary}`

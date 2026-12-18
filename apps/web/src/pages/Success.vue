@@ -4,14 +4,14 @@
     :orderNumber="routeId"
     @form:valid="formValid"
   />
-  <section v-else-if="order" style="margin-bottom: 15px">
-    <h2 v-text="dictionary.title" class="ui-checkout-title"></h2>
+  <section v-else-if="order" class="ui-order-page">
+    <h1 v-text="dictionary.title"></h1>
     <GeneralPixPayment />
-    <h3 v-text="dictionary.subtitle1" class="ui-checkout-title"></h3>
+    <h2 v-text="dictionary.subtitle1"></h2>
     <div class="ui-cart-content flex-start">
       <GeneralSmallProduct :items="order.cart" />
     </div>
-    <h3 v-text="dictionary.subtitle2" class="ui-checkout-title"></h3>
+    <h2 v-text="dictionary.subtitle2"></h2>
     <GeneralOrderInfos />
   </section>
   <GeneralFooter v-if="isValid" :hasCategories="false" />

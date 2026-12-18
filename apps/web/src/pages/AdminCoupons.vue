@@ -114,7 +114,7 @@ export default defineComponent({
       showAddCoupon.value = true;
     };
 
-    const fetchEvent = async (fc, params, isRemove) => {
+    const fetchEvent = async (fc, params, { isRemove, onRefused } = {}) => {
       const { message, status, stopped } = await fc(params);
       if (stopped) return;
 
@@ -132,14 +132,15 @@ export default defineComponent({
         return;
       }
 
+      if (onRefused?.(message)) return;
       toast.error(message, {
         closeOnClick: true,
       });
     };
 
-    const saveCouponEvent = async (coupon) => {
+    const saveCouponEvent = async (coupon, onRefused) => {
       const fc = !coupon.id ? addCoupon : editCoupon;
-      await fetchEvent(fc, coupon);
+      await fetchEvent(fc, coupon, { onRefused });
     };
 
     const editCouponEvent = (coupon) => {
@@ -158,7 +159,7 @@ export default defineComponent({
 
     const handleConfirmRemove = () => {
       if (!currentCoupon.value.id) return;
-      fetchEvent(removeCoupon, currentCoupon.value, true);
+      fetchEvent(removeCoupon, currentCoupon.value, { isRemove: true });
     };
 
     return {

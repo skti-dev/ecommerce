@@ -1,57 +1,36 @@
 <template>
   <div class="ui-card-infos">
-    <n-card>
-      <h3>Dados pessoais</h3>
-      <ul>
-        <li>Nome: {{ order.costumer.name }}</li>
-        <li>Email: {{ order.costumer.email }}</li>
-        <li>CPF: {{ order.costumer.cpf }}</li>
-        <li>Número de Whatsapp: {{ order.costumer.phone }}</li>
-      </ul>
-      <h3>Dados de entrega</h3>
-      <ul v-if="order.costumer.userGoGetIt">
-        <li>Retirada no local</li>
-        <li
-          v-text="`${information.address.street} ${information.address.number}`"
-        ></li>
-        <li v-text="information.address.neighborhood"></li>
-        <li v-text="`${information.address.complement}`"></li>
-        <li
-          v-text="`${information.address.city} ${information.address.state}`"
-        ></li>
-        <li>
-          <n-button text @click="openDeliveryAddressOnMaps()">
-            <template #icon>
-              <Icon v-tippy="addressDeliveryStr" :size="20">
-                <Route />
-              </Icon>
-            </template>
-            Visualizar no mapa
-          </n-button>
-        </li>
-      </ul>
-      <ul v-else>
-        <li>CEP: {{ order.costumer.address.cep }}</li>
-        <li>
-          Endereço: {{ order.costumer.address.street }},
-          {{ order.costumer.address.number }}
-        </li>
-        <li>Complemento: {{ order.costumer.address.complement }}</li>
-        <li>Bairro: {{ order.costumer.address.neighborhood }}</li>
-        <li>Cidade: {{ order.costumer.address.city }}</li>
-        <li>Estado: {{ order.costumer.address.state }}</li>
-        <li>Prazo de entrega: {{ order.freight.delivery_range }}</li>
-      </ul>
+    <n-card v-for="group in groups" :key="group.title">
+      <h3 v-text="group.title"></h3>
+      <dl>
+        <div v-for="[label, value] in group.rows" :key="label">
+          <dt v-text="label"></dt>
+          <dd v-text="value"></dd>
+        </div>
+      </dl>
+      <n-button
+        v-if="group.hasMap"
+        text
+        type="success"
+        @click="openDeliveryAddressOnMaps()"
+      >
+        <template #icon>
+          <Icon :size="18">
+            <Route />
+          </Icon>
+        </template>
+        Visualizar no mapa
+      </n-button>
     </n-card>
   </div>
-  <div :class="`ui-products ${theme === themes.light ? 'light' : 'dark'}`">
-    <p class="ui-text-end no-bold" v-text="`${order.totalDiscount}`"></p>
-    <p class="ui-text-end" v-text="`${order.formattedPrice}`"></p>
+  <div :class="`ui-order-total ${theme === themes.light ? 'light' : 'dark'}`">
+    <p v-if="order.totalDiscount" v-text="order.totalDiscount"></p>
+    <p class="ui-text-end" v-text="order.formattedPrice"></p>
   </div>
 </template>
 
 <script>
-import { defineComponent } from 'vue';
+import { computed, defineComponent } from 'vue';
 import { Icon } from '@vicons/utils';
 import { Route } from '@vicons/fa';
 import { storeToRefs } from 'pinia';
@@ -73,10 +52,48 @@ export default defineComponent({
     const { openDeliveryAddressOnMaps } = informationStore;
     const { information } = storeToRefs(informationStore);
 
+    const addressRows = (address = {}) => [
+      ['CEP', address.cep],
+      ['Endereço', [address.street, address.number].filter(Boolean).join(', ')],
+      ['Complemento', address.complement],
+      ['Bairro', address.neighborhood],
+      ['Cidade', [address.city, address.state].filter(Boolean).join(' - ')],
+    ];
+
+    const groups = computed(() => {
+      const { costumer, freight } = order.value;
+      const isPickup = costumer.userGoGetIt;
+      const filled = (rows) => rows.filter(([, value]) => value);
+
+      return [
+        {
+          title: 'Dados pessoais',
+          rows: filled([
+            ['Nome', costumer.name],
+            ['Email', costumer.email],
+            ['CPF', costumer.cpf],
+            ['WhatsApp', costumer.phone],
+          ]),
+        },
+        {
+          title: isPickup ? 'Retirada no local' : 'Dados de entrega',
+          hasMap: isPickup,
+          rows: filled(
+            isPickup
+              ? addressRows(information.value?.address)
+              : [
+                  ...addressRows(costumer.address),
+                  ['Prazo de entrega', freight?.delivery_range],
+                ]
+          ),
+        },
+      ];
+    });
+
     return {
+      groups,
       theme,
       themes,
-      information,
       openDeliveryAddressOnMaps,
       order,
     };

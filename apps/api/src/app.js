@@ -2,7 +2,8 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { config, isProd } from './config.js';
-import { HttpError, errorHandler } from './lib/http.js';
+import { demoInfo, isResetting } from './demo.js';
+import { HttpError, errorHandler, limit } from './lib/http.js';
 import { uploadsDir } from './lib/storage.js';
 import { auth } from './routes/auth.js';
 import {
@@ -27,6 +28,20 @@ export const createApp = () => {
   else app.use('/uploads', express.static(uploadsDir, { index: false }));
 
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
+  app.get('/api/demo', (_req, res) => res.json(demoInfo()));
+  if (config.demo) {
+    // Durante o reset diário o banco fica vazio por alguns segundos.
+    app.use('/api', (_req, _res, next) => {
+      if (isResetting())
+        throw new HttpError(503, 'Restaurando a demonstração. Tente de novo em instantes.');
+      next();
+    });
+    // Painel aberto a qualquer visitante: escrita limitada por IP.
+    const writes = limit(300);
+    app.use('/api', (req, res, next) =>
+      ['GET', 'HEAD', 'OPTIONS'].includes(req.method) ? next() : writes(req, res, next)
+    );
+  }
   app.use('/api/login', auth);
   app.use('/api/products', products);
   app.use('/api/categories', categories);

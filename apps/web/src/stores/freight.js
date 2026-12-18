@@ -8,6 +8,7 @@ export const useFreightStore = defineStore('freightState', () => {
   const isFreightListOpen = ref(false);
   const freightList = ref([]);
   const hasFreightError = ref(false);
+  const freightError = ref('');
   const isFreightLoading = ref(false);
   const errorCount = ref(0);
   const selectedFreight = ref(null);
@@ -19,6 +20,17 @@ export const useFreightStore = defineStore('freightState', () => {
     delivery_range: 'Retirada imediata',
   };
 
+  // Só a consulta mais recente vale: CEP, carrinho ou retirada podem mudar no meio.
+  let lastRequest = 0;
+
+  const resetFreight = () => {
+    lastRequest += 1;
+    isFreightLoading.value = false;
+    freightError.value = '';
+    freightList.value = [];
+    if (!userGoGetIt.value) selectedFreight.value = null;
+  };
+
   const toggleIsFreightListOpen = (force) => {
     isFreightListOpen.value = force ?? !isFreightListOpen.value;
   };
@@ -27,17 +39,8 @@ export const useFreightStore = defineStore('freightState', () => {
     localStorage.setItem('userGoGetIt', force ?? !userGoGetIt.value);
     userGoGetIt.value = force ?? !userGoGetIt.value;
 
-    if (userGoGetIt.value) {
-      selectedFreight.value = userGoGetItFreight;
-
-      if (freightList.value.length) {
-        freightList.value = [];
-      }
-    }
-
-    if (!userGoGetIt.value) {
-      selectedFreight.value = null;
-    }
+    resetFreight();
+    if (userGoGetIt.value) selectedFreight.value = userGoGetItFreight;
   };
 
   const setSelectedFreight = (freight) => {
@@ -48,14 +51,7 @@ export const useFreightStore = defineStore('freightState', () => {
   const { cart } = storeToRefs(cartStore);
 
   // O frete depende do carrinho: mudou um, o outro precisa ser recalculado.
-  watch(
-    cart,
-    () => {
-      freightList.value = [];
-      if (!userGoGetIt.value) selectedFreight.value = null;
-    },
-    { deep: true }
-  );
+  watch(cart, resetFreight, { deep: true });
 
   const sortByPrice = (a, b) => {
     const priceA = parseFloat(a.price);
@@ -66,12 +62,23 @@ export const useFreightStore = defineStore('freightState', () => {
     return 0;
   };
 
+  // A mensagem aparece no campo do CEP.
+  const rejectFreight = (message) => {
+    errorCount.value += 1;
+    hasFreightError.value = true;
+    freightError.value = message;
+    freightList.value = [];
+    selectedFreight.value = null;
+  };
+
   const calculateFreight = async (cep) => {
-    if (isFreightLoading.value) return;
+    lastRequest += 1;
+    const request = lastRequest;
 
     try {
       isFreightLoading.value = true;
       hasFreightError.value = false;
+      freightError.value = '';
 
       if (localStorage.getItem('userGoGetIt') === 'true') {
         localStorage.setItem('userGoGetIt', false);
@@ -92,7 +99,11 @@ export const useFreightStore = defineStore('freightState', () => {
       });
 
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message);
+      if (request !== lastRequest) return;
+      if (!response.ok) {
+        rejectFreight(data.message || 'Não foi possível calcular o frete');
+        return;
+      }
       const formattedData = data
         .filter((freight) => !freight.error)
         .map((freight) => {
@@ -104,21 +115,22 @@ export const useFreightStore = defineStore('freightState', () => {
           };
         });
       if (formattedData.length === 0) {
-        toast.error(
-          'Não foi possível calcular o frete, verifique se o CEP está correto'
-        );
+        rejectFreight('Não há entrega para este CEP');
         return;
       }
       freightList.value = [...formattedData.sort(sortByPrice)];
+      // Mantém a opção já escolhida, com o preço recalculado.
+      selectedFreight.value =
+        freightList.value.find(({ id }) => id === selectedFreight.value?.id) ||
+        null;
       errorCount.value = 0;
     } catch (err) {
       console.error(err);
-      errorCount.value += 1;
-      toast.error(err.message || 'Erro ao calcular o frete');
-      if (freightList.value.length) freightList.value = [];
-      hasFreightError.value = true;
+      if (request !== lastRequest) return;
+      rejectFreight('');
+      toast.error('Erro ao calcular o frete. Tente de novo');
     } finally {
-      isFreightLoading.value = false;
+      if (request === lastRequest) isFreightLoading.value = false;
     }
   };
 
@@ -132,6 +144,8 @@ export const useFreightStore = defineStore('freightState', () => {
     calculateFreight,
     freightList,
     hasFreightError,
+    freightError,
+    resetFreight,
     isFreightLoading,
     isFreightListOpen,
     toggleIsFreightListOpen,

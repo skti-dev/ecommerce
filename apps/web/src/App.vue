@@ -4,6 +4,7 @@
   >
     <n-global-style />
     <n-layout>
+      <DemoBar />
       <AdminHeader v-if="$route.path.includes('/admin')" />
       <LoginHeader v-else-if="isLoginHeaderVisible" />
       <GeneralHeader v-else />
@@ -52,6 +53,7 @@ import GeneralLastCart from './components/GeneralLastCart.vue';
 import GeneralLoader from './components/GeneralLoader.vue';
 import LoginHeader from './components/LoginHeader.vue';
 import AdminHeader from './components/AdminHeader.vue';
+import DemoBar from './components/DemoBar.vue';
 import { useThemeStore } from './stores/theme';
 import { useCartStore } from './stores/cart';
 import { storeToRefs } from 'pinia';
@@ -104,6 +106,7 @@ export default defineComponent({
     };
   },
   components: {
+    DemoBar,
     AdminHeader,
     NConfigProvider,
     NGlobalStyle,

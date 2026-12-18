@@ -1,5 +1,7 @@
 <template>
   <n-layout-header
+    class="admin-header"
+    bordered
     :style="
       theme === themes.light ? `background-color: ${colors.light.primary}` : ''
     "
@@ -59,6 +61,35 @@
 </template>
 
 <style scoped>
+.admin-header {
+  flex-wrap: nowrap;
+  gap: 16px;
+  min-height: 64px;
+  padding: 10px max(32px, calc((100% - 1440px) / 2 + 32px));
+}
+
+.admin-header .ui-logo-img {
+  display: flex;
+  margin: 0;
+}
+
+.admin-header .ui-logo-img img {
+  width: auto;
+  max-width: 120px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.admin-header .ui-logo .n-text {
+  transform: none;
+}
+
+@media (max-width: 767px) {
+  .admin-header {
+    padding: 10px 16px;
+  }
+}
+
 .pulse-enter-active {
   transition: all 150ms ease-out;
 }

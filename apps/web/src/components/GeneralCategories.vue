@@ -11,6 +11,7 @@
             ? 'Visualizando tela inicial'
             : 'Ir para página inicial'
         "
+        aria-label="Ir para a página inicial"
         @click="goToHome()"
       >
         <Icon>
@@ -44,6 +45,7 @@
         round
         type="primary"
         class="expand-button"
+        :aria-label="expanded ? 'Mostrar menos categorias' : 'Mostrar mais categorias'"
       >
         <Icon :size="20">
           <ChevronUp16Regular v-if="expanded" />
@@ -121,14 +123,14 @@ export default defineComponent({
     };
 
     const containerStyle = computed(() => ({
-      maxHeight: expanded.value ? 'none' : '100px',
+      maxHeight: expanded.value ? 'none' : '130px',
       overflow: 'hidden',
       position: 'relative',
     }));
 
     onMounted(() => {
       const checkHeight = () => {
-        if (categoryContainer.value.scrollHeight > 100) {
+        if (categoryContainer.value.scrollHeight > 130) {
           showExpandButton.value = true;
         } else {
           showExpandButton.value = false;

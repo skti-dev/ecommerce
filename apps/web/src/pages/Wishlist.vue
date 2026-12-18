@@ -1,5 +1,5 @@
 <template>
-  <h1 v-text="dictionary.title" class="ui-wishlist-title"></h1>
+  <h1 v-text="dictionary.title" class="ui-wishlist-title ui-wishlist-title--page"></h1>
   <Suspense>
     <GeneralWishlist />
     <template #fallback>
