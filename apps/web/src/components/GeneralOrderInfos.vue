@@ -38,6 +38,7 @@ import { useThemeStore } from '@/stores/theme';
 import { useInformationStore } from '@/stores/information';
 import { useSuccessStore } from '@/stores/success';
 import { NButton, NCard } from 'naive-ui';
+import { formatCep, formatCpf, formatPhone } from '@/constants/utils';
 
 export default defineComponent({
   setup() {
@@ -53,7 +54,7 @@ export default defineComponent({
     const { information } = storeToRefs(informationStore);
 
     const addressRows = (address = {}) => [
-      ['CEP', address.cep],
+      ['CEP', formatCep(address.cep)],
       ['Endereço', [address.street, address.number].filter(Boolean).join(', ')],
       ['Complemento', address.complement],
       ['Bairro', address.neighborhood],
@@ -71,8 +72,8 @@ export default defineComponent({
           rows: filled([
             ['Nome', costumer.name],
             ['Email', costumer.email],
-            ['CPF', costumer.cpf],
-            ['WhatsApp', costumer.phone],
+            ['CPF', formatCpf(costumer.cpf)],
+            ['WhatsApp', formatPhone(costumer.phone)],
           ]),
         },
         {

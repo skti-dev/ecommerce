@@ -56,6 +56,7 @@ import {
   orderStatus,
 } from '@/constants/variables';
 import AdminModal from './AdminModal.vue';
+import { formatCep, formatCpf, formatPhone } from '@/constants/utils';
 
 export default defineComponent({
   props: {
@@ -75,7 +76,7 @@ export default defineComponent({
     });
 
     const addressItems = (address = {}) => [
-      ['CEP', address.cep || address.zipCode],
+      ['CEP', formatCep(address.cep || address.zipCode)],
       ['Endereço', [address.street, address.number].filter(Boolean).join(', ')],
       ['Complemento', address.complement],
       ['Bairro', address.neighborhood],
@@ -97,7 +98,8 @@ export default defineComponent({
           items: [
             ['Nome', costumer.name],
             ['E-mail', costumer.email],
-            ...(costumer.phone ? [['Telefone', costumer.phone]] : []),
+            ['CPF', formatCpf(costumer.cpf)],
+            ...(costumer.phone ? [['Telefone', formatPhone(costumer.phone)]] : []),
           ],
         },
         costumer.userGoGetIt

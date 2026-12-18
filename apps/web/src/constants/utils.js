@@ -108,3 +108,28 @@ export const handleEscapeKey = (event, callback) => {
 
   if (event.key === 'Escape') callback();
 };
+
+// Exibição: a API guarda só os dígitos.
+const digitsOf = (value) => String(value ?? '').replace(/\D/g, '');
+
+export const formatCpf = (value) => {
+  const d = digitsOf(value);
+  return d.length === 11
+    ? d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')
+    : String(value ?? '');
+};
+
+// 5511951507441 -> +55 (11) 95150-7441; também aceita sem o 55 (10 ou 11 dígitos).
+export const formatPhone = (value) => {
+  let d = digitsOf(value);
+  const country = d.length > 11 && d.startsWith('55') ? '+55 ' : '';
+  if (country) d = d.slice(2);
+  if (d.length !== 10 && d.length !== 11) return String(value ?? '');
+  const split = d.length === 11 ? 7 : 6;
+  return `${country}(${d.slice(0, 2)}) ${d.slice(2, split)}-${d.slice(split)}`;
+};
+
+export const formatCep = (value) => {
+  const d = digitsOf(value);
+  return d.length === 8 ? `${d.slice(0, 5)}-${d.slice(5)}` : String(value ?? '');
+};
