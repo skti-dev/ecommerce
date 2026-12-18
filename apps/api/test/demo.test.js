@@ -16,6 +16,7 @@ Object.assign(process.env, {
   DEMO_ADMIN_PASSWORD: 'senha-demo',
   DEMO_RESET_TIME: '03:00',
   DEMO_TIMEZONE: 'America/Sao_Paulo',
+  DEMO_MAX_UPLOADS_PER_DAY: '3',
   RESEND_API_KEY: 're_nao_usada',
 });
 
@@ -27,6 +28,8 @@ const { ensureDemoUser, nextResetAt, prepareDemo, resetDemo } = await import(
   '../src/demo.js'
 );
 const { uploadsDir } = await import('../src/lib/storage.js');
+const { isTestAddress } = await import('../src/lib/mail.js');
+const { dailyLimit } = await import('../src/lib/daily.js');
 const models = await import('../src/models.js');
 const { Coupon, Image, Order, Product, User } = models;
 
@@ -106,8 +109,17 @@ test('/api/demo mostra só as credenciais de demonstração', async () => {
   assert.ok(await visitor(), 'visitante entra no painel');
 });
 
-test('na demonstração não há envio de e-mail', () => {
-  assert.equal(config.mail, null);
+test('e-mails nunca vão para os domínios de teste do botão "Gerar"', () => {
+  for (const to of ['ana.silva@example.com', 'X@EXAMPLE.ORG', 'a@loja.test', 'b@sub.example.net'])
+    assert.ok(isTestAddress(to), to);
+  for (const to of ['ana@gmail.com', 'a@example.com.br', 'a@notexample.com'])
+    assert.ok(!isTestAddress(to), to);
+});
+
+test('limite diário conta e para no máximo', () => {
+  const limit = dailyLimit(2);
+  assert.deepEqual([limit.take(), limit.take(), limit.take()], [true, true, false]);
+  assert.equal(limit.left, 0);
 });
 
 test('na demonstração o número de imagens enviadas é limitado (originais não contam)', async () => {
@@ -182,5 +194,23 @@ test('sem DEMO_MODE o reset é recusado', async () => {
     assert.equal((await (await fetch(`${base}/demo`)).json()).enabled, false);
   } finally {
     config.demo = saved;
+  }
+});
+
+test('na demonstração os envios de imagem por dia são limitados', async () => {
+  const cookie = await visitor();
+  const sent = [];
+  let refused;
+  try {
+    for (let i = 0; i < 5 && !refused; i++) {
+      const res = await upload(cookie);
+      if (res.status === 200) sent.push((await res.json()).name);
+      else refused = res;
+    }
+    assert.equal(refused?.status, 429);
+    assert.match((await refused.json()).message, /limite de envios/);
+  } finally {
+    for (const name of sent)
+      await fetch(`${base}/images/delete/${name}`, { method: 'DELETE', headers: { cookie } });
   }
 });

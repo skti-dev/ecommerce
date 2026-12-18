@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import multer from 'multer';
 import { config } from '../config.js';
+import { dailyLimit } from '../lib/daily.js';
 import { HttpError, admin, notFound } from '../lib/http.js';
 import { sniffImage, storage } from '../lib/storage.js';
 import { Image } from '../models.js';
@@ -28,15 +29,24 @@ images.get('/', async (_req, res) => {
   });
 });
 
-// Na demonstração o disco é de todos até o reset: número de imagens enviadas
-// limitado (as originais da loja não contam).
+// Na demonstração o bucket é de todos até o reset: número de imagens guardadas
+// limitado (as originais da loja não contam) e número de envios por dia também,
+// para enviar e apagar em sequência não gerar custo.
+const demoUploads =
+  config.demo && dailyLimit(config.demo.maxUploadsPerDay, config.demo.timeZone);
 const demoQuota = async (_req, _res, next) => {
-  const uploaded = () => Image.countDocuments({ protected: { $ne: true } });
-  if (config.demo && (await uploaded()) >= config.demo.maxImages)
+  if (!config.demo) return next();
+  const back = `Tudo volta ao original às ${config.demo.time}.`;
+  const uploaded = await Image.countDocuments({ protected: { $ne: true } });
+  if (uploaded >= config.demo.maxImages)
     throw new HttpError(
       429,
-      `Na demonstração cabem até ${config.demo.maxImages} imagens. ` +
-        `Tudo volta ao original às ${config.demo.time}.`
+      `Na demonstração cabem até ${config.demo.maxImages} imagens. ${back}`
+    );
+  if (!demoUploads.take())
+    throw new HttpError(
+      429,
+      `A demonstração atingiu o limite de envios de imagens de hoje. ${back}`
     );
   next();
 };

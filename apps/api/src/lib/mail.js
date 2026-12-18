@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import nodemailer from 'nodemailer';
 import { config, dataDir } from '../config.js';
+import { dailyLimit } from './daily.js';
 import { DELIVERY, ORDER, PAYMENT } from '../models.js';
 
 // Conta do Ethereal criada uma vez e guardada em .data/, para o login da caixa
@@ -44,9 +45,28 @@ const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '
 export const escapeHtml = (value) =>
   String(value ?? '').replace(/[&<>"']/g, (c) => ENTITIES[c]);
 
+// Domínios reservados para teste (RFC 2606/6761): os dados do botão "Gerar"
+// usam example.com. Nunca recebem e-mail de verdade, então nem tentamos.
+const RESERVED = /@(?:[^@]+\.)?(?:example\.(?:com|net|org)|[^@.]+\.(?:test|example|invalid|localhost)|localhost)$/i;
+export const isTestAddress = (to) => RESERVED.test(String(to ?? '').trim());
+
+const demoEmails = config.demo && dailyLimit(config.demo.maxEmailsPerDay, config.demo.timeZone);
+
+// Por que um e-mail não sai (ou null se pode sair).
+export const skipReason = (to) => {
+  if (!config.mail) return 'e-mail desligado';
+  if (!to || isTestAddress(to)) return 'endereço de teste';
+  if (demoEmails && !demoEmails.take()) return 'limite diário da demonstração';
+  return null;
+};
+
 // Falha de e-mail nunca derruba o pedido.
 const send = async (to, subject, html) => {
-  if (!config.mail) return;
+  const reason = skipReason(to);
+  if (reason) {
+    if (config.mail) console.log(`E-mail "${subject}" não enviado: ${reason}`);
+    return;
+  }
   try {
     const info = await (await getTransporter()).sendMail({
       from: config.mail.from,

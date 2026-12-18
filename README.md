@@ -47,7 +47,7 @@ A versão no ar é uma **loja de demonstração**: nada é cobrado de verdade, o
 - Login do admin com JWT em cookie `httpOnly`, validação com zod, Helmet e limite de requisições por IP.
 - E-mails de pedido: [Ethereal](https://ethereal.email) em desenvolvimento e [Resend](https://resend.com) em produção.
 - Imagens em disco ou no Cloudflare R2.
-- Modo demonstração: aviso na loja, login de visitante, envio de imagens limitado e reset diário do banco.
+- Modo demonstração: aviso na loja, login de visitante, limites diários de envio de imagens e de e-mails (os dados do botão "Gerar" usam `example.com` e nunca recebem e-mail) e reset diário do banco.
 
 ## Como usar
 

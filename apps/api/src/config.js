@@ -47,14 +47,18 @@ const demo = () => {
     time,
     timeZone,
     maxImages: Number(env.DEMO_MAX_IMAGES) || 30,
+    // Envios ao bucket por dia, contando os que forem apagados depois.
+    maxUploadsPerDay: Number(env.DEMO_MAX_UPLOADS_PER_DAY) || 60,
+    // Abaixo do plano grátis do Resend (100 por dia).
+    maxEmailsPerDay: Number(env.DEMO_MAX_EMAILS_PER_DAY) || 80,
   };
 };
 
 // E-mails de pedido: Resend com RESEND_API_KEY; sem ela, Ethereal (caixa de
-// teste falsa) fora de produção. Na demonstração qualquer visitante digita o
-// e-mail do pedido, e nos testes não há rede: nesses casos, nada é enviado.
+// teste falsa) fora de produção. Nos testes não há rede: nada é enviado.
+// Na demonstração os envios têm limite diário (veja lib/mail.js).
 const mail = () => {
-  if (env.DEMO_MODE === 'true' || env.NODE_ENV === 'test') return null;
+  if (env.NODE_ENV === 'test') return null;
   const from = env.MAIL_FROM || 'Folha & Fio <onboarding@resend.dev>';
   if (env.RESEND_API_KEY)
     return { provider: 'resend', apiKey: env.RESEND_API_KEY, from };
