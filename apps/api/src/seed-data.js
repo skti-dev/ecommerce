@@ -42,20 +42,28 @@ const protectSeedImages = async () => {
   );
 };
 
+const SEEDED = [Category, Coupon, Image, Information, Product, Slide, Update, User];
+
+// O admin é a marca de "banco já semeado": se algo falhar no meio (ex.: R2 recusando
+// o envio), apaga o que esta execução criou para a próxima subida tentar de novo.
 export const seedIfEmpty = async () => {
   if (await User.exists({})) {
     await protectSeedImages();
     return false;
   }
+  const startedAt = new Date();
+  try {
+    await seed();
+  } catch (err) {
+    await Promise.all(
+      SEEDED.map((model) => model.deleteMany({ createdAt: { $gte: startedAt } }))
+    );
+    throw err;
+  }
+  return true;
+};
 
-  const email = process.env.ADMIN_EMAIL || 'admin@example.com';
-  const given = process.env.ADMIN_PASSWORD;
-  const password = given || randomBytes(9).toString('base64url');
-  await User.create({ email, password: await bcrypt.hash(password, 10) });
-  console.log(
-    `Admin criado: ${email} / senha: ${given ? '(a do .env)' : password}`
-  );
-
+const seed = async () => {
   const categories = await Category.create(
     CATEGORIES.map(([label, query_label]) => ({ label, query_label }))
   );
@@ -101,5 +109,12 @@ export const seedIfEmpty = async () => {
     },
     delivery: { address, hasWithdrawal: true, hasShipping: true },
   });
-  return true;
+
+  const email = process.env.ADMIN_EMAIL || 'admin@example.com';
+  const given = process.env.ADMIN_PASSWORD;
+  const password = given || randomBytes(9).toString('base64url');
+  await User.create({ email, password: await bcrypt.hash(password, 10) });
+  console.log(
+    `Admin criado: ${email} / senha: ${given ? '(a do .env)' : password}`
+  );
 };

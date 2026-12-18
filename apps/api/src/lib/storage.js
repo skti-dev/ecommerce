@@ -23,7 +23,15 @@ const r2 = ({ accountId, bucket, accessKeyId, secretAccessKey }) => {
   const call = async (name, init) => {
     const url = `https://${accountId}.r2.cloudflarestorage.com/${bucket}/${name}`;
     const res = await client.fetch(url, init);
-    if (!res.ok) throw new Error(`R2 respondeu ${res.status} em ${init.method}`);
+    if (res.ok) return;
+    // O corpo traz o motivo (InvalidAccessKeyId, SignatureDoesNotMatch, AccessDenied...).
+    const body = await res.text().catch(() => '');
+    const code = body.match(/<Code>([^<]+)<\/Code>/)?.[1];
+    const message = body.match(/<Message>([^<]+)<\/Message>/)?.[1];
+    throw new Error(
+      `R2 respondeu ${res.status} em ${init.method} ${bucket}/${name}` +
+        (code ? `: ${code}${message ? ` (${message})` : ''}` : '')
+    );
   };
   return {
     put: (name, body, type) =>
